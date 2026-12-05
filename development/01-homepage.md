@@ -1,7 +1,7 @@
 # 01 · Homepage
 
 Branch: `feature/homepage-structure`
-Spec: PRD section on the public site; design canvas board "Main"
+Spec: Design board "Main"; no PRD section (marketing page)
 Status: in review
 
 ## What was built
@@ -34,7 +34,24 @@ npm run dev
 
 Open port 3000. Check every section against the "Main" board, and the anchors in the header and footer.
 
-## Known gaps
+## Fixes after review and QA
 
-- "Sign in" and "Get started" go to `/signin` and `/signup`, which are the next feature.
-- No mobile menu yet; on phones the header shows only Sign in and Get started.
+| Source | Fix |
+| --- | --- |
+| Review 1, QA 1 | Focus ring switches to cream on dark surfaces (`data-surface="dark"`), so it is visible in the call to action and footer |
+| Review 2 | Call-to-action "Sign in" has a solid olive background; decorative circles sit behind content (`isolate`, `-z-10`) |
+| Review 3, QA 3 | Initials are sample data; "P" for Wedding planner; `toInitials` removed |
+| Review 4 | Stat values are `text-xl` on phones so "31/46" fits |
+| Review 5-7 | Guest steps have their own type; every string, including button labels and the preview label, lives in `homeContent.ts`; footer links are built from `sectionLinks` |
+| Review 8 | No raw hex in presentation: new `blush-text`, `blush-label`, `sand-label` tokens; SVGs use `fill-*` classes |
+| Review 9, QA 2 | Skip link to `<main id="main">`; feature tiles and guest steps are lists (`ul`, `ol`); members card title is an `h3`; footer links are in `nav aria-label="Footer"` |
+| Review 10-11 | All tone maps in `tones.ts`; shared `Container`, `SectionHeading`, `TitleText`, `PillLink`, `TextLink` in `primitives.tsx`; one `EmphasisTitle` type |
+| Review 12 | Phones get the four section links in a second header row (no JavaScript menu needed) |
+| Review 14-16 | Helpers no longer exported; duplicate import gone; spec line corrected |
+| QA 5 | On phones the leaf sprig moves up and the hero card moves down, so both stay visible over the arch |
+| QA 4 | Not changed: the footer "Sign in" goes to the real `/signin` page instead of the in-page button, which is more useful once sign-in exists |
+
+## Known gaps (for the product owner)
+
+- "Sign in" and "Get started" go to `/signin` and `/signup`, which are the next feature and 404 until then.
+- Design copy says guests receive the invitation "shared on WhatsApp in a single tap". PRD §8.4 is a hand-off (open WhatsApp, then press Send). Keep or soften the wording?
