@@ -23,6 +23,9 @@
   --color-track: #ede6d8;
   --color-on-olive: #e8ebdc;
   --color-on-deep: #d8dcc8;
+  --color-blush-text: #4a3a33;
+  --color-blush-label: #7a3f2a;
+  --color-sand-label: #6a5428;
 
   --font-serif: var(--font-cormorant), Georgia, serif;
   --font-sans: var(--font-inter), system-ui, sans-serif;
@@ -40,8 +43,21 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Focus ring: olive on light surfaces, cream on dark ones (mark containers with data-surface). */
+:root {
+  --focus-ring: var(--color-olive);
+}
+
+[data-surface="dark"] {
+  --focus-ring: var(--color-cream);
+}
+
+[data-surface="light"] {
+  --focus-ring: var(--color-olive);
+}
+
 :focus-visible {
-  outline: 2px solid var(--color-olive);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 3px;
 }
 
