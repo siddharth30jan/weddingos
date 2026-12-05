@@ -3,7 +3,7 @@
  * Presentation components receive everything through these props and hold no data or logic.
  */
 
-/** Semantic colour names; each presentation component maps a tone to its own classes. */
+/** Semantic colour names; presentation maps each tone to its own classes (see tones.ts). */
 export type Tone = "olive" | "sage" | "blush" | "sand" | "terracotta" | "gold";
 
 export interface NavLink {
@@ -11,11 +11,19 @@ export interface NavLink {
   label: string;
 }
 
+/** A heading with one emphasised (italic) phrase: "<start> <emphasis> <end>". */
+export interface EmphasisTitle {
+  start: string;
+  emphasis?: string;
+  end?: string;
+}
+
 export interface HeaderProps {
   brand: string;
   sectionLinks: NavLink[];
-  signInHref: string;
-  signUpHref: string;
+  signIn: NavLink;
+  signUp: NavLink;
+  skipLinkLabel: string;
 }
 
 export interface StatTile {
@@ -33,6 +41,7 @@ export interface EventBar {
 }
 
 export interface DashboardPreviewData {
+  label: string;
   coupleName: string;
   countdownLabel: string;
   stats: StatTile[];
@@ -41,9 +50,7 @@ export interface DashboardPreviewData {
 
 export interface HeroProps {
   eyebrow: string;
-  titleStart: string;
-  titleEmphasis: string;
-  titleEnd: string;
+  title: EmphasisTitle;
   intro: string;
   primaryCta: NavLink;
   secondaryCta: NavLink;
@@ -57,8 +64,7 @@ export interface FeatureTile {
 }
 
 export interface FeaturesProps {
-  titleStart: string;
-  titleEmphasis: string;
+  title: EmphasisTitle;
   intro: string;
   tiles: FeatureTile[];
 }
@@ -72,25 +78,22 @@ export interface MemberRow {
 }
 
 export interface TogetherProps {
-  titleStart: string;
-  titleEmphasis: string;
-  titleEnd: string;
+  title: EmphasisTitle;
   paragraphs: string[];
   cardTitle: string;
   members: MemberRow[];
 }
 
-export interface NumberedStep {
+export interface GuestStep {
   label: string;
   title: string;
   text: string;
-  tone: Tone;
 }
 
 export interface GuestsProps {
-  title: string;
+  title: EmphasisTitle;
   intro: string;
-  steps: NumberedStep[];
+  steps: GuestStep[];
 }
 
 export interface GalleryPoint {
@@ -100,20 +103,25 @@ export interface GalleryPoint {
 }
 
 export interface GalleryProps {
-  title: string;
+  title: EmphasisTitle;
   intro: string;
   points: GalleryPoint[];
 }
 
-export interface HowItWorksProps {
+export interface HowItWorksStep {
+  label: string;
   title: string;
-  steps: NumberedStep[];
+  text: string;
+  tone: Tone;
+}
+
+export interface HowItWorksProps {
+  title: EmphasisTitle;
+  steps: HowItWorksStep[];
 }
 
 export interface CallToActionProps {
-  titleStart: string;
-  titleEmphasis: string;
-  titleEnd: string;
+  title: EmphasisTitle;
   intro: string;
   primaryCta: NavLink;
   secondaryCta: NavLink;
@@ -121,5 +129,6 @@ export interface CallToActionProps {
 
 export interface FooterProps {
   brand: string;
+  navLabel: string;
   links: NavLink[];
 }

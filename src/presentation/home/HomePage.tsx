@@ -36,7 +36,7 @@ export function HomePage(props: HomePageProps) {
   return (
     <div className="overflow-x-hidden">
       <SiteHeader {...props.header} />
-      <main id="top">
+      <main id="main" tabIndex={-1} className="outline-none">
         <Hero {...props.hero} />
         <Features {...props.features} />
         <Together {...props.together} />

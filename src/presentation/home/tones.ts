@@ -1,12 +1,22 @@
 import type { Tone } from "./types";
 
-/** Soft background for cards and rows. */
+/** Soft background for cards. */
 export const toneTint: Record<Tone, string> = {
   olive: "bg-olive text-cream",
   sage: "bg-sage-tint",
   blush: "bg-blush-tint",
   sand: "bg-sand",
   terracotta: "bg-terracotta",
+  gold: "bg-sand",
+};
+
+/** Light row background that pairs with a solid avatar of the same tone. */
+export const toneRowTint: Record<Tone, string> = {
+  olive: "bg-sage-tint",
+  sage: "bg-sage-tint",
+  blush: "bg-blush-tint",
+  terracotta: "bg-blush-tint",
+  sand: "bg-sand",
   gold: "bg-sand",
 };
 
@@ -34,8 +44,8 @@ export const toneBodyText: Record<Tone, string> = {
 export const toneLabelText: Record<Tone, string> = {
   olive: "text-on-olive",
   sage: "text-olive-text",
-  blush: "text-[#7A3F2A]",
-  sand: "text-[#6A5428]",
+  blush: "text-blush-label",
+  sand: "text-sand-label",
   terracotta: "text-ink",
-  gold: "text-[#6A5428]",
+  gold: "text-sand-label",
 };
