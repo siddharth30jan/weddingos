@@ -1,8 +1,7 @@
 /**
- * Homepage copy and sample data. Kept out of the presentation components so wording
- * can change without touching UI code.
+ * All homepage copy and sample data. Wording changes happen here, never in UI code.
  */
-import type { Tone } from "@/presentation/home/types";
+import type { NavLink, Tone } from "@/presentation/home/types";
 
 export const routes = {
   signIn: "/signin",
@@ -11,12 +10,59 @@ export const routes = {
 
 export const brand = "WeddingOS";
 
-export const sectionLinks = [
+export const sectionLinks: NavLink[] = [
   { href: "#features", label: "Features" },
   { href: "#together", label: "Collaboration" },
   { href: "#guests", label: "Guests" },
   { href: "#gallery", label: "Gallery" },
 ];
+
+export const copy = {
+  skipLink: "Skip to content",
+  signIn: "Sign in",
+  getStarted: "Get started",
+  footerNavLabel: "Footer",
+  footerSectionHrefs: ["#features", "#guests"],
+  hero: {
+    eyebrow: "ONE WEDDING · ONE WORKSPACE",
+    title: { start: "Your wedding,", emphasis: "beautifully", end: "organised" },
+    intro:
+      "Events, guests, invitations, budget, vendors and every photo, in one place you share with the people who matter.",
+    primaryCta: "Begin planning",
+    secondaryCta: { href: "#how", label: "See how it works" },
+    previewLabel: "Example wedding dashboard",
+    daysToGo: (days: number) => `${days} days to go`,
+  },
+  features: {
+    title: { start: "Everything in its place,", emphasis: "finally" },
+    intro: "No more spreadsheets, scattered chats and forgotten phone calls.",
+  },
+  together: {
+    title: { start: "Planned together,", emphasis: "beautifully", end: "in control" },
+    paragraphs: [
+      "The two of you own the workspace. Invite parents, siblings and your planner, and decide exactly what each of them can see and change.",
+      "An activity feed shows who changed what, and when.",
+    ],
+    cardTitle: "Workspace members",
+  },
+  guests: {
+    title: { start: "Graceful for every guest" },
+    intro:
+      "No app and no account. Each family receives one personal link to their invitation, their RSVP and the wedding gallery.",
+  },
+  gallery: {
+    title: { start: "Every photo, from every angle" },
+    intro: "One gallery, seen only by invited families and never public.",
+  },
+  howItWorks: {
+    title: { start: "Begin in an evening" },
+  },
+  callToAction: {
+    title: { start: "Let's begin your", emphasis: "forever", end: "planning" },
+    intro: "Create your workspace with an email and a password.",
+    primaryCta: "Create your workspace",
+  },
+};
 
 /** Sample wedding shown in the hero card. Illustrative only, not real data. */
 export const sampleWedding = {
@@ -47,10 +93,10 @@ export const featureTiles: { title: string; text: string; tone: Tone }[] = [
 ];
 
 export const sampleMembers = [
-  { name: "Aarav & Meera", access: "Owners", tone: "olive" as Tone, isOwner: true },
-  { name: "Sunita, mother", access: "Guests, Events", tone: "terracotta" as Tone, isOwner: false },
-  { name: "Rohan, brother", access: "Tasks, Vendors", tone: "gold" as Tone, isOwner: false },
-  { name: "Wedding planner", access: "All but Budget", tone: "sage" as Tone, isOwner: false },
+  { initials: "AM", name: "Aarav & Meera", access: "Owners", tone: "olive" as Tone, isOwner: true },
+  { initials: "S", name: "Sunita, mother", access: "Guests, Events", tone: "terracotta" as Tone, isOwner: false },
+  { initials: "R", name: "Rohan, brother", access: "Tasks, Vendors", tone: "gold" as Tone, isOwner: false },
+  { initials: "P", name: "Wedding planner", access: "All but Budget", tone: "sage" as Tone, isOwner: false },
 ];
 
 export const guestSteps = [
