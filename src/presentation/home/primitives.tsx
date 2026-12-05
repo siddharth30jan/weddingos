@@ -1,25 +1,13 @@
 /** Small presentation building blocks shared by the homepage sections. */
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { TitleText } from "../shared/TitleText";
 import type { EmphasisTitle, NavLink } from "./types";
+
+export { TitleText };
 
 export function Container({ children, className = "" }: { children: ReactNode; className?: string }) {
   return <div className={`mx-auto max-w-[1200px] px-4 py-20 sm:px-6 sm:py-[104px] ${className}`}>{children}</div>;
-}
-
-export function TitleText({ title, emphasisClassName = "" }: { title: EmphasisTitle; emphasisClassName?: string }) {
-  return (
-    <>
-      {title.start}
-      {title.emphasis && (
-        <>
-          {" "}
-          <em className={emphasisClassName}>{title.emphasis}</em>
-        </>
-      )}
-      {title.end && <> {title.end}</>}
-    </>
-  );
 }
 
 export function SectionHeading({

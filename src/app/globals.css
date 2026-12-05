@@ -26,6 +26,21 @@
   --color-blush-text: #4a3a33;
   --color-blush-label: #7a3f2a;
   --color-sand-label: #6a5428;
+  --color-line-strong: #c9bea6;
+  --color-hint: #5e5b4f;
+
+  /* Form and alert states */
+  --color-danger: #a23b2a;
+  --color-danger-tint: #fff8f6;
+  --color-alert-error-bg: #fbeae5;
+  --color-alert-error-line: #e7bfb2;
+  --color-alert-error-text: #7a2a1c;
+  --color-alert-warn-bg: #f8ebcf;
+  --color-alert-warn-line: #e5cc92;
+  --color-alert-warn-text: #5e4512;
+  --color-alert-warn-icon: #8a6418;
+  --color-alert-neutral-bg: #eceadf;
+  --color-alert-neutral-line: #d3cfbd;
 
   --font-serif: var(--font-cormorant), Georgia, serif;
   --font-sans: var(--font-inter), system-ui, sans-serif;
@@ -33,6 +48,16 @@
 
 html {
   scroll-behavior: smooth;
+}
+
+/* Default link colour (Tailwind's reset makes links inherit). In a layer so utility classes still win. */
+@layer base {
+  a {
+    color: var(--color-olive);
+  }
+  a:hover {
+    color: var(--color-olive-deep);
+  }
 }
 
 body {

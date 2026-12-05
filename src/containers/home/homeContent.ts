@@ -3,10 +3,7 @@
  */
 import type { NavLink, Tone } from "@/presentation/home/types";
 
-export const routes = {
-  signIn: "/signin",
-  signUp: "/signup",
-} as const;
+export { routes } from "@/lib/routes";
 
 export const brand = "WeddingOS";
 

@@ -6,17 +6,9 @@
 /** Semantic colour names; presentation maps each tone to its own classes (see tones.ts). */
 export type Tone = "olive" | "sage" | "blush" | "sand" | "terracotta" | "gold";
 
-export interface NavLink {
-  href: string;
-  label: string;
-}
+import type { EmphasisTitle, NavLink } from "../shared/types";
 
-/** A heading with one emphasised (italic) phrase: "<start> <emphasis> <end>". */
-export interface EmphasisTitle {
-  start: string;
-  emphasis?: string;
-  end?: string;
-}
+export type { EmphasisTitle, NavLink };
 
 export interface HeaderProps {
   brand: string;
