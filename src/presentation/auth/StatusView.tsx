@@ -14,14 +14,14 @@ const toneFor = {
 } as const;
 
 /** Confirmation and dead-end screens: email sent, link expired, password updated. */
-export function StatusView({ icon, tone, title, paragraphs, action, footnote }: StatusViewProps) {
+export function StatusView({ icon, tone, title, paragraphs, action, footnote, focusHeading }: StatusViewProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   const IconComponent = iconFor[icon];
 
   // Move focus to the new heading so screen readers announce the change of screen.
   useEffect(() => {
-    heading.current?.focus();
-  }, []);
+    if (focusHeading) heading.current?.focus();
+  }, [focusHeading]);
 
   return (
     <div>

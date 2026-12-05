@@ -9,6 +9,7 @@ import { authService } from "@/services/auth";
 import { copy, shells } from "./authContent";
 import { fieldErrorsFrom, generalAlert, problemFor, rateLimitSeconds, type GeneralProblem } from "./errors";
 import { useFocusRequest, useAuthForm } from "./hooks";
+import { usePageTitle } from "./usePageTitle";
 import { validateEmail } from "./validation";
 
 type Field = "email";
@@ -23,6 +24,7 @@ export function ForgotPasswordContainer() {
   // Same key for retries of the same email, so a retry never sends a second email (API section 1).
   const attempt = useRef<{ email: string; key: string } | null>(null);
   const c = copy.forgot;
+  usePageTitle(sentTo ? c.sent.title : "Forgot password");
 
   async function submit() {
     if (submitting) return;
@@ -79,6 +81,7 @@ export function ForgotPasswordContainer() {
           title={c.sent.title}
           paragraphs={[c.sent.body(sentTo), c.sent.expiry]}
           action={{ link: c.sent.back, variant: "secondary" }}
+          focusHeading
           footnote={{
             centered: false,
             text: [c.sent.footnoteStart, { label: c.sent.tryAnother, onClick: tryAnotherEmail }, c.sent.footnoteEnd],

@@ -88,6 +88,16 @@ Mock inputs (development only):
 
 Not changed: 13 (input border contrast comes from the design; for the designer), 15 (production never takes the mock branch; the build drops it), 16, 17, 20-23 (style nits, left for a later tidy-up).
 
+## Fixes after QA
+
+| QA | Fix |
+| --- | --- |
+| 1, 2 (major) | Next.js keeps a page's state when you navigate away and back. Auth pages are wrapped in `FreshOnReturn`, which remounts them when hidden, so old errors, the typed password and the "Check your email" screen never come back |
+| 3 | While waiting, inputs are read-only instead of disabled, so focus stays where the user was after pressing Enter |
+| 4 | The global focus ring moved into the base CSS layer, so `outline-none` on the status headings works; a status heading only takes focus after an action, not on first load |
+| 5 | The tab title follows the screen (Check your email, This link has expired, Password updated) |
+| 6 | `data-scroll-behavior="smooth"` on `<html>` silences the Next.js warning |
+
 ## Known gaps
 
 - Sessions are not real until the backend exists, so `/dashboard` is open to anyone and signing in again works while "signed in".

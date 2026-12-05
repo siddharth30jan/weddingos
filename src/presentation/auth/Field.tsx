@@ -7,8 +7,8 @@ import { AlertCircleIcon, EyeIcon, EyeOffIcon } from "./icons";
 import type { FormField } from "./types";
 
 const inputBase =
-  "h-[52px] w-full rounded-xl border px-4 text-base text-ink placeholder:text-muted/80 disabled:cursor-not-allowed disabled:bg-cream disabled:text-muted";
-const inputNormal = "border-line bg-white";
+  "h-[52px] w-full rounded-xl border px-4 text-base text-ink placeholder:text-muted/80 aria-disabled:cursor-not-allowed aria-disabled:bg-cream aria-disabled:text-muted";
+const inputNormal = "border-line bg-white aria-disabled:bg-cream";
 const inputInvalid = "border-[1.5px] border-danger bg-danger-tint";
 
 /**
@@ -57,7 +57,8 @@ export function Field({
           value={field.value}
           placeholder={field.placeholder}
           autoComplete={field.autoComplete}
-          disabled={field.disabled}
+          readOnly={field.disabled}
+          aria-disabled={field.disabled || undefined}
           aria-invalid={hasError || undefined}
           aria-describedby={describedBy}
           spellCheck={field.type === "text" ? undefined : false}

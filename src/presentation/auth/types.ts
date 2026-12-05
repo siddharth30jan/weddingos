@@ -69,4 +69,6 @@ export interface StatusViewProps {
   paragraphs: RichText[];
   action: { link: NavLink; variant: "primary" | "secondary" };
   footnote?: { text: RichText; centered: boolean };
+  /** Move focus to the heading when the screen appears after an action (not on first page load). */
+  focusHeading: boolean;
 }

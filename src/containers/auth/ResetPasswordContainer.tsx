@@ -10,6 +10,7 @@ import { ApiError } from "@/services/api/errors";
 import { copy, revealLabels, shells } from "./authContent";
 import { fieldErrorsFrom, generalAlert, problemFor, rateLimitSeconds, type GeneralProblem } from "./errors";
 import { useFocusRequest, useAuthForm } from "./hooks";
+import { usePageTitle } from "./usePageTitle";
 import { firstInvalid, validateConfirmation, validateNewPassword } from "./validation";
 
 type Field = "password" | "confirm";
@@ -25,6 +26,7 @@ export function ResetPasswordContainer({ token }: { token: string | null }) {
   const [problem, setProblem] = useState<GeneralProblem | null>(null);
   const [focusRequest, focus] = useFocusRequest<Field>();
   const c = copy.reset;
+  usePageTitle(screen === "expired" ? c.expired.title : screen === "done" ? c.done.title : c.title);
   const { values, errors } = form;
 
   async function submit() {
@@ -82,6 +84,7 @@ export function ResetPasswordContainer({ token }: { token: string | null }) {
           paragraphs={[c.expired.body]}
           action={{ link: c.expired.action, variant: "primary" }}
           footnote={{ centered: true, text: c.expired.footnote }}
+          focusHeading={Boolean(token)}
         />
       )}
       {screen === "done" && (
@@ -91,6 +94,7 @@ export function ResetPasswordContainer({ token }: { token: string | null }) {
           title={c.done.title}
           paragraphs={[c.done.body]}
           action={{ link: c.done.action, variant: "primary" }}
+          focusHeading
         />
       )}
       {screen === "form" && (
