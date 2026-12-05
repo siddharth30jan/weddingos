@@ -1,0 +1,265 @@
+# WeddingOS API Reference v1
+
+Dec 4, 2026 · Siddharth Singh
+
+WeddingOS V1 exposes a full REST API of 110 endpoints under `/api/v1`, built entirely with Next.js route handlers and deployed on Vercel with no separate backend server.
+
+**Implements:** PRD v1.3, ERD v1.0 and Database Design v1.0 (all locked) · **Status:** Locked on 5 Dec 2026 · **Companion file:** WeddingOS API v1 Postman collection (111 ready-to-run requests)
+
+The dashboard UI calls these same endpoints, so everything the app does can be tested in Postman. Endpoints fall into three groups: signed-in dashboard endpoints (session cookie), public token endpoints for guests and photographers (token in the URL), and system endpoints (webhook, cron, health).
+
+| Section | Endpoints |
+| --- | --- |
+| Auth | 7 |
+| Weddings, members and invites | 16 |
+| Events and live streams | 11 |
+| Tasks | 5 |
+| Households, guests, invitations and reminders | 18 |
+| Emails | 4 |
+| Budget and expenses | 13 |
+| Vendors | 9 |
+| Gallery, uploads and upload links | 14 |
+| Activity | 1 |
+| Public token endpoints | 9 + upload steps |
+| System | 3 |
+
+## 1. Conventions
+
+| Topic | Rule |
+| --- | --- |
+| Base URL | `{baseUrl}/api/v1`, e.g. `http://localhost:3000/api/v1` or the Vercel production URL |
+| Implementation | Next.js route handlers (`app/api/v1/**/route.ts`), deployed on Vercel with the rest of the app. No separate server |
+| Format | JSON request and response bodies (`Content-Type: application/json`), except CSV export and QR image |
+| Auth (dashboard) | Session cookie `wos_session`, set by sign-in, HttpOnly. Postman keeps it automatically after the Sign in request |
+| Auth (public) | The token in the URL path (household, guest QR or photographer link). No cookie needed |
+| Permissions | Each endpoint lists the module and action it needs (ERD Section 5.2). `owner` means bride or groom only |
+| Success shape | Single item: `{ "data": { ... } }`. Lists: `{ "data": [ ... ], "nextCursor": "..." or null }` |
+| Pagination | `?limit=` (default 50, max 100) and `?cursor=` from the previous page's `nextCursor` |
+| Errors | `{ "error": { "code": "validation_error", "message": "...", "details": { ... } } }` |
+| Status codes | 200 OK · 201 Created · 204 No Content · 400 Bad request · 401 Not signed in · 403 No permission · 404 Not found (also for weddings you are not in) · 409 Conflict · 410 Link revoked or expired · 422 Validation failed · 429 Rate limited |
+| Idempotency | Every endpoint that sends email accepts an `Idempotency-Key` header; the key is passed on to Resend, which ignores a repeat of the same key within 24 hours, so a double click never sends twice |
+| Money | Integer paise in fields ending `Paise` |
+| Dates | ISO 8601 strings in UTC; the wedding's `timezone` is used for display |
+
+## 2. Auth
+
+No permission needed except where noted. All are rate limited per IP and per email.
+
+| Method | Path | Purpose | Body → Response |
+| --- | --- | --- | --- |
+| POST | `/auth/signup` | Create an account and sign in | `{ name, email, password }` → 201 `{ user }` + session cookie |
+| POST | `/auth/signin` | Sign in | `{ email, password }` → 200 `{ user }` + cookie; 401 `invalid_credentials` |
+| POST | `/auth/signout` | Sign out this session | → 204, cookie cleared |
+| GET | `/auth/me` | Current user and their weddings | → `{ user, weddings: [{ id, name, role }] }` |
+| POST | `/auth/forgot-password` | Email a reset link | `{ email }` → always 202 |
+| POST | `/auth/reset-password` | Set a new password from the emailed link | `{ token, password }` → 200 + new cookie; 410 if expired or used |
+| POST | `/auth/change-password` | Change password while signed in (signed in) | `{ currentPassword, newPassword }` → 204; other sessions signed out |
+
+## 3. Weddings, members and invites
+
+In the tables below, `W` stands for `/weddings/{weddingId}`.
+
+### 3.1 Weddings and dashboard
+
+| Method | Path | Permission | Purpose |
+| --- | --- | --- | --- |
+| GET | `/weddings` | Signed in | Weddings I belong to |
+| POST | `/weddings` | Signed in | Create a wedding; creator becomes owner. Body: `{ name, partners, startDate, endDate, timezone, currency, venue }` |
+| GET | `W` | Any member | Wedding details |
+| PATCH | `W` | owner | Update details, venue, `budget.totalPaise`, `invitation` settings, `rsvp.deadline` |
+| DELETE | `W` | owner | Delete the wedding and all its data |
+| GET | `W/dashboard` | Any member | Counts for the dashboard: guests, RSVPs per event, tasks by status, budget totals, vendor bookings, recent activity |
+
+### 3.2 Members
+
+| Method | Path | Permission | Purpose |
+| --- | --- | --- | --- |
+| GET | `W/members` | Any member | List members with roles and permissions |
+| PATCH | `W/members/{memberId}` | owner | Change a member's `preset` and `permissions`. Role cannot be changed to owner |
+| DELETE | `W/members/{memberId}` | owner | Remove a member (owners cannot be removed) |
+| POST | `W/members/me/leave` | Member | Leave the wedding |
+
+### 3.3 Workspace invites
+
+| Method | Path | Permission | Purpose |
+| --- | --- | --- | --- |
+| GET | `W/invites` | owner | Pending and past invites |
+| POST | `W/invites` | owner | Invite by email; sends the join email. Body: `{ email, preset, permissions }`. A second owner (the other partner) is invited with `role: "owner"` while fewer than 2 owners exist |
+| POST | `W/invites/{inviteId}/resend` | owner | Send the join email again |
+| DELETE | `W/invites/{inviteId}` | owner | Revoke an invite |
+| GET | `/invites/{token}` | Public | Preview: wedding name and who invited you; 410 if expired or revoked |
+| POST | `/invites/{token}/accept` | Signed in | Join the wedding with the invited permissions |
+
+## 4. Events and live streams
+
+| Method | Path | Permission | Purpose |
+| --- | --- | --- | --- |
+| GET | `W/events` | events.view | All events sorted by `startAt` (the master timeline) |
+| POST | `W/events` | events.create | Create. Body: `{ name, description, startAt, endAt, venue }` |
+| GET | `W/events/{eventId}` | events.view | One event with its live streams |
+| PATCH | `W/events/{eventId}` | events.edit | Update any field |
+| GET | `W/events/{eventId}/deletion-impact` | events.delete | Counts shown before deleting: invited households, attending guests, linked tasks, allocations, vendors |
+| DELETE | `W/events/{eventId}?confirm=true` | events.delete | Delete; emails an "event cancelled" notice to every invited household. Without `confirm=true` returns 409 with the impact counts |
+| POST | `W/events/{eventId}/live-streams` | live.edit | Add a YouTube Live link. Body: `{ label, url }` |
+| PATCH | `W/events/{eventId}/live-streams/{streamId}` | live.edit | Edit label or URL |
+| DELETE | `W/events/{eventId}/live-streams/{streamId}` | live.edit | Remove the link |
+| POST | `W/events/{eventId}/live-streams/{streamId}/send` | live.send | Email the link. Body: `{ householdIds: [] }` and/or `{ emails: [] }` |
+| GET | `W/events/{eventId}/live-streams/{streamId}/recipients` | live.view | Who was sent this link, with delivery status |
+
+## 5. Tasks
+
+| Method | Path | Permission | Purpose |
+| --- | --- | --- | --- |
+| GET | `W/tasks` | tasks.view | List. Filters: `status`, `assigneeId`, `eventId`, `priority`, `overdue=true`, `mine=true` |
+| POST | `W/tasks` | tasks.create | Create. Body: `{ title, description, eventId, assigneeId, priority, deadline }`; assigning needs tasks.assign and emails the assignee |
+| GET | `W/tasks/{taskId}` | tasks.view | One task with its history |
+| PATCH | `W/tasks/{taskId}` | tasks.edit, or the assignee for `status` only | Update fields; changing `assigneeId` needs tasks.assign and emails the new assignee |
+| DELETE | `W/tasks/{taskId}` | tasks.delete | Delete |
+
+## 6. Households, guests, invitations and reminders
+
+`H` stands for `W/households/{householdId}`.
+
+### 6.1 Households and guests
+
+| Method | Path | Permission | Purpose |
+| --- | --- | --- | --- |
+| GET | `W/households` | guests.view | List. Filters: `rsvpStatus` (`not_responded`, `responded`, `declined`), `eventId`, `search` |
+| POST | `W/households` | guests.create | Create with primary guest. Body: `{ displayName, email, phone, invitedEventIds, primaryGuestName }`; a unique invitation token is issued |
+| GET | `H` | guests.view | Household with guests, attendance and email history summary |
+| PATCH | `H` | guests.edit | Edit name, contact, invited events, notes |
+| DELETE | `H` | guests.delete | Delete household and its guests |
+| POST | `H/guests` | guests.edit | Add an accompanying guest. Body: `{ name, ageGroup, notes }` |
+| PATCH | `H/guests/{guestId}` | guests.edit | Edit a guest or their `attendance` (host-side change, allowed after the deadline) |
+| DELETE | `H/guests/{guestId}` | guests.edit | Remove a guest (not the primary) |
+| POST | `H/rsvp/reopen` | guests.edit | Let this household edit their RSVP again after the deadline |
+| POST | `H/invite-link/rotate` | guests.edit | Revoke the current link and issue a new one |
+| GET | `H/invite-link` | guests.view | The household's invitation URL (decrypted) for copying |
+| GET | `W/rsvp-summary` | guests.view | Totals: households, guests, attending per event, pending, declined |
+| GET | `W/guests/export` | guests.view | CSV download of households, guests and attendance |
+
+### 6.2 Sending invitations and reminders
+
+| Method | Path | Permission | Purpose |
+| --- | --- | --- | --- |
+| POST | `H/invitation/send` | guests.send | Email this household's invitation |
+| POST | `W/invitations/send` | guests.send | Bulk email. Body: `{ householdIds: [] }`; returns per-household result and remaining daily quota |
+| GET | `H/whatsapp-link` | guests.send | Returns the `wa.me` URL with the prefilled message and records "WhatsApp share opened". Never marks anything as sent |
+| POST | `H/reminders` | guests.send | Email a reminder with the original link; 409 if the household already responded |
+| POST | `W/reminders` | guests.send | Bulk reminders. Body: `{ householdIds: [] }`; responded households are skipped and listed in the response |
+
+## 7. Emails
+
+| Method | Path | Permission | Purpose |
+| --- | --- | --- | --- |
+| GET | `W/emails` | guests.view | Email log. Filters: `type`, `status`, `householdId`, `eventId` |
+| GET | `W/emails/{emailId}` | guests.view | One email with its status history |
+| POST | `W/emails/{emailId}/retry` | guests.send (or live.send for stream links) | Resend a failed or bounced email; creates a new record linked by `retryOf` |
+| GET | `W/emails/quota` | Any member | Emails sent today and remaining under the daily cap |
+
+## 8. Budget and expenses
+
+| Method | Path | Permission | Purpose |
+| --- | --- | --- | --- |
+| GET | `W/budget` | budget.view | Summary: total, allocated, spent, paid, outstanding, remaining; plus totals by category and by event |
+| PATCH | `W/budget` | budget.edit | Set `{ totalPaise }` (or `null` to clear) |
+| GET | `W/budget/allocations` | budget.view | List allocations |
+| POST | `W/budget/allocations` | budget.edit | Body: `{ category, eventId, amountPaise, notes }` |
+| PATCH | `W/budget/allocations/{allocationId}` | budget.edit | Update |
+| DELETE | `W/budget/allocations/{allocationId}` | budget.edit | Delete |
+| GET | `W/expenses` | budget.view | List. Filters: `category`, `eventId`, `vendorId` |
+| POST | `W/expenses` | budget.edit | Body: `{ title, category, eventId, vendorId, estimatedPaise, quotedPaise, committedPaise, actualPaise }` |
+| GET | `W/expenses/{expenseId}` | budget.view | One expense with payments and computed outstanding |
+| PATCH | `W/expenses/{expenseId}` | budget.edit | Update |
+| DELETE | `W/expenses/{expenseId}` | budget.edit | Delete |
+| POST | `W/expenses/{expenseId}/payments` | budget.edit | Record a payment. Body: `{ amountPaise, paidAt, method, note }` |
+| DELETE | `W/expenses/{expenseId}/payments/{paymentId}` | budget.edit | Remove a payment |
+
+## 9. Vendors
+
+| Method | Path | Permission | Purpose |
+| --- | --- | --- | --- |
+| GET | `W/vendors/search` | vendors.view | Geoapify search near the venue. Query: `category`, `text`, `radiusKm` (default 25), optional `lat`, `lng`. Results are not saved until added |
+| GET | `W/vendors` | vendors.view | Saved vendors. Filters: `category`, `status`, `eventId`, `search` |
+| POST | `W/vendors` | vendors.create | Add manually, or save a search result with `{ sourcePlaceId, ... }`; 409 if already saved |
+| GET | `W/vendors/{vendorId}` | vendors.view | One vendor with quotes, event links and linked expenses |
+| PATCH | `W/vendors/{vendorId}` | vendors.edit | Update details or `status` |
+| DELETE | `W/vendors/{vendorId}` | vendors.delete | Delete; linked expenses keep their amounts but lose the vendor link |
+| POST | `W/vendors/{vendorId}/quotes` | vendors.edit | Record a quote. Body: `{ amountPaise, note, receivedAt }` |
+| DELETE | `W/vendors/{vendorId}/quotes/{quoteId}` | vendors.edit | Remove a quote |
+| PUT | `W/vendors/{vendorId}/event-links` | vendors.edit | Replace the vendor's events. Body: `{ links: [{ eventId, status, notes }] }` |
+
+## 10. Gallery, uploads and upload links
+
+### 10.1 Gallery
+
+| Method | Path | Permission | Purpose |
+| --- | --- | --- | --- |
+| GET | `W/media` | gallery.view | Ready media, newest first. Filters: `eventId`, `source`, `kind`, `favourite=true`. Each item has short-lived `thumbUrl` |
+| GET | `W/media/{mediaId}` | gallery.view | One item with a short-lived `originalUrl` |
+| PATCH | `W/media/{mediaId}` | gallery.upload (own) or owner | Set `eventId`; owners can set `isFavourite` |
+| DELETE | `W/media/{mediaId}` | gallery.delete | Soft delete; R2 files removed by the daily clean-up |
+| POST | `W/media/download-urls` | gallery.view | Body: `{ mediaIds: [] }` (max 200); returns signed URLs for zipping in the browser |
+
+### 10.2 Couple uploads
+
+The same three-step flow is used by all upload routes (dashboard, guest, photographer).
+
+| Method | Path | Permission | Purpose |
+| --- | --- | --- | --- |
+| POST | `W/uploads` | gallery.upload | Start. Body: `{ fileName, mimeType, sizeBytes, kind, eventId, hasThumb }` → `{ mediaId, mode: "single" or "multipart", uploadUrl or partSize, thumbUploadUrl }` |
+| POST | `W/uploads/{mediaId}/parts` | gallery.upload | Multipart only. Body: `{ partNumbers: [] }` → signed URL per part |
+| POST | `W/uploads/{mediaId}/complete` | gallery.upload | Finish. Body for multipart: `{ parts: [{ partNumber, etag }] }`; marks the item ready |
+| POST | `W/uploads/{mediaId}/abort` | gallery.upload | Cancel and discard |
+
+### 10.3 Upload links
+
+| Method | Path | Permission | Purpose |
+| --- | --- | --- | --- |
+| GET | `W/upload-links` | gallery.manage_links | Photographer links and the guest QR link, with upload counts |
+| POST | `W/upload-links` | gallery.manage_links | Create. Body: `{ kind: "photographer" or "guest_qr", label }`; creating a new `guest_qr` revokes the old one |
+| GET | `W/upload-links/{linkId}` | gallery.manage_links | Link URL (decrypted) for copying |
+| GET | `W/upload-links/{linkId}/qr.png` | gallery.manage_links | QR code image for the link |
+| DELETE | `W/upload-links/{linkId}` | gallery.manage_links | Revoke |
+
+## 11. Activity
+
+| Method | Path | Permission | Purpose |
+| --- | --- | --- | --- |
+| GET | `W/activity` | Any member | Activity feed, newest first. Filters: `module`, `actorUserId`; only modules the member can view are returned |
+
+## 12. Public token endpoints
+
+No account or cookie. The token in the path is the only credential; revoked tokens return 410. Responses never include other households' data or admin actions.
+
+### 12.1 Household invitation link (`/public/invitations/{token}`)
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/public/invitations/{token}` | Invitation: wedding details, theme, the household's invited events, its guests and current RSVP, deadline, whether editing is open |
+| PUT | `/public/invitations/{token}/rsvp` | Submit or replace the household RSVP. Body: `{ declined: false, guests: [{ id or null, name, ageGroup, attendance: [{ eventId, status }] }] }`; max 50 guests; 409 after the deadline unless reopened; sends a confirmation email |
+| GET | `/public/invitations/{token}/gallery` | Gallery for guests (ready media, thumbnails, paginated) |
+| GET | `/public/invitations/{token}/gallery/{mediaId}` | Full-size signed URL for one item |
+| POST | `/public/invitations/{token}/uploads` | Start a guest upload (compressed limits apply); then `/parts`, `/complete`, `/abort` as in Section 10.2 |
+
+### 12.2 Guest QR link (`/public/guest-uploads/{token}`)
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/public/guest-uploads/{token}` | Wedding name and event list for the upload page |
+| POST | `/public/guest-uploads/{token}/uploads` | Start a guest upload; then `/parts`, `/complete`, `/abort`. Optional `uploaderName` |
+
+### 12.3 Photographer link (`/public/photographer/{token}`)
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/public/photographer/{token}` | Wedding name, events and the link's label |
+| POST | `/public/photographer/{token}/uploads` | Start a full-quality upload; then `/parts`, `/complete`, `/abort` |
+
+## 13. System
+
+| Method | Path | Auth | Purpose |
+| --- | --- | --- | --- |
+| POST | `/webhooks/resend` | Resend webhook signature | Delivery events (delivered, bounced, complained, delayed); updates the email record |
+| GET | `/cron/cleanup` | `Authorization: Bearer {CRON_SECRET}` (sent by Vercel Cron) | Daily: remove stuck uploads and delete R2 files for deleted media |
+| GET | `/health` | None | Returns `{ ok: true }` and database reachability, for uptime checks |
