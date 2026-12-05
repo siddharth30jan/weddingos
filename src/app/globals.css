@@ -1,26 +1,52 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* WeddingOS design tokens (from the homepage design canvas) */
+@theme {
+  --color-page: #f3ede2;
+  --color-cream: #fbf8f2;
+  --color-olive: #4e5b30;
+  --color-olive-deep: #2f3a1c;
+  --color-olive-text: #3e4a24;
+  --color-sage: #b7c29a;
+  --color-sage-tint: #e3e7d2;
+  --color-sage-soft: #d5dcbf;
+  --color-blush: #ebc9be;
+  --color-blush-tint: #f4ded6;
+  --color-terracotta: #d9906c;
+  --color-terracotta-text: #9e5133;
+  --color-sand: #efe4cf;
+  --color-gold: #c9b27a;
+  --color-ink: #2b2a24;
+  --color-ink-soft: #3f3d33;
+  --color-muted: #4a473c;
+  --color-line: #d9cdb7;
+  --color-track: #ede6d8;
+  --color-on-olive: #e8ebdc;
+  --color-on-deep: #d8dcc8;
+
+  --font-serif: var(--font-cormorant), Georgia, serif;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-page);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-olive);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }
