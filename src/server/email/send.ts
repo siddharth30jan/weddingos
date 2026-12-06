@@ -28,8 +28,18 @@ export async function sendEmail(input: SendInput): Promise<void> {
 
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {
-    console.info(`[email] RESEND_API_KEY not set; not sending. To: ${input.to}\n${input.text}`);
-    await EmailMessage.updateOne({ _id: record._id }, { $set: { status: "failed", error: "RESEND_API_KEY not set" } });
+    // Only local development may print an email (it can contain a reset link). Anywhere
+    // else, a missing key is an error and nothing sensitive is logged (ERD 11.5).
+    if (process.env.NODE_ENV === "development") {
+      console.info(`[email] RESEND_API_KEY not set; printing instead of sending. To: ${input.to}\n${input.text}`);
+    } else {
+      console.error("[email] RESEND_API_KEY is not set; email not sent", { type: input.type });
+    }
+    const now = new Date();
+    await EmailMessage.updateOne(
+      { _id: record._id },
+      { $set: { status: "failed", error: "RESEND_API_KEY not set" }, $push: { statusHistory: { status: "failed", at: now } } },
+    );
     return;
   }
 

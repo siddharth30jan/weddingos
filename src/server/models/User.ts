@@ -13,8 +13,6 @@ const userSchema = new Schema(
   { timestamps: true },
 );
 
-export type UserDoc = InferSchemaType<typeof userSchema> & { _id: Schema.Types.ObjectId };
-
 export const User: Model<InferSchemaType<typeof userSchema>> = models.User ?? model("User", userSchema);
 
 /** The public shape returned by the API. Never includes the password hash. */

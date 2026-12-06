@@ -7,7 +7,8 @@ export async function GET() {
     await connectDb();
     await mongoose.connection.db?.admin().ping();
     return Response.json({ ok: true, database: "reachable" });
-  } catch {
+  } catch (err) {
+    console.error("[api] health", err);
     return Response.json({ ok: false, database: "unreachable" }, { status: 503 });
   }
 }

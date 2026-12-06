@@ -48,6 +48,27 @@ Every server module starts with `import "server-only"`, so it can never be bundl
 2. `npm install` then `npm run dev`.
 3. `GET /api/v1/health` should return `{"ok":true,"database":"reachable"}`.
 
+## Fixes after code review
+
+| Review | Fix |
+| --- | --- |
+| 1 | Reset links are built from `APP_URL`, Vercel's own variables or the Codespace address, never from request headers; production without one refuses to send |
+| 2 | Forgot password answers 202 immediately and does the lookup and email after the response (`after()`), so timing and errors reveal nothing |
+| 3 | Without `RESEND_API_KEY`, emails are printed only in local development; elsewhere nothing sensitive is logged |
+| 4 | A repeat request within 60 seconds keeps the link already sent; the Resend idempotency key is per token, not taken from the client |
+| 5 | Every auth POST checks `Sec-Fetch-Site`/`Origin` (403 if cross-site) and requires JSON (415), blocking login CSRF |
+| 6 | Client IP comes from `x-real-ip` first (set by Vercel); IPv6 grouped by /64 |
+| 7 | Sign-in counts only failed attempts; sign-up also limited per email |
+| 8 | Change password: 5 tries per 15 minutes; also cancels outstanding reset links |
+| 9 | Sessions created before the latest password change are rejected |
+| 10 | Transaction result reset on every retry |
+| 12 | Sign out clears the cookie even if the database call fails |
+| 13 | A malformed reset token gets 410, like any other bad link |
+| 14 | Email capped at 254 characters; zod v4 `z.email()` |
+| 17-19, 22, 24-26 | 400 for invalid JSON; clearer messages; dummy hash computed at start-up; unused type removed; hashed emails in rate-limit keys; health logs errors; `Cache-Control: no-store` on auth responses |
+
+Not changed yet: 11 (cookie Max-Age refresh), 15 (index creation and pool size, revisit at deployment), 16 (unit tests, planned with the backend test setup), 20, 21 (reset keeps 204; the API reference will be updated), 23, 27, 28.
+
 ## Known gaps
 
 - Resend is not set up yet (needs an account and API key).

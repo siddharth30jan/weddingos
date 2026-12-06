@@ -14,10 +14,10 @@ export function verifyPassword(password: string, hash: string): Promise<boolean>
 /**
  * Compared against when no user matches the email, so a wrong email takes as long
  * as a wrong password and response time does not reveal which accounts exist.
+ * Started when the module loads, so no request pays for creating it.
  */
-let dummyHash: Promise<string> | null = null;
+const dummyHash = bcrypt.hash("weddingos-timing-equaliser", COST);
 
 export async function burnPasswordCheck(password: string): Promise<void> {
-  dummyHash ??= bcrypt.hash("weddingos-timing-equaliser", COST);
   await bcrypt.compare(password, await dummyHash);
 }

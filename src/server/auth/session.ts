@@ -52,6 +52,8 @@ export async function userForToken(token: string | undefined): Promise<PublicUse
   if (!session) return null;
   const user = await User.findById(session.userId);
   if (!user) return null;
+  // A session that began before the latest password change is no longer valid (review 03 #9).
+  if (user.passwordChangedAt && session.createdAt < user.passwordChangedAt) return null;
 
   const now = Date.now();
   if (!session.lastSeenAt || now - session.lastSeenAt.getTime() > TOUCH_EVERY_MS) {

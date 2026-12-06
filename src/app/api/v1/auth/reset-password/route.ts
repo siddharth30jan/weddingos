@@ -8,7 +8,9 @@ import { resetPasswordSchema } from "@/server/auth/schemas";
 import { hashToken } from "@/server/auth/tokens";
 import { createSession, setSessionCookie } from "@/server/auth/session";
 import { clientIp, hitAll } from "@/server/auth/rateLimit";
-import { fail, noContent, readJson, serverError, validationFailed } from "@/server/http/respond";
+import { fail, noContent, parseJsonBody, serverError } from "@/server/http/respond";
+
+const linkInvalid = () => fail(410, "token_invalid", "This link has expired or was already used");
 
 /**
  * POST /api/v1/auth/reset-password (API 2, Database design 12.2 #3). In one transaction:
@@ -16,13 +18,14 @@ import { fail, noContent, readJson, serverError, validationFailed } from "@/serv
  */
 export async function POST(request: Request) {
   try {
-    const parsed = resetPasswordSchema.safeParse(await readJson(request));
-    if (!parsed.success) return validationFailed(parsed.error);
-    const { token, password } = parsed.data;
+    const body = await parseJsonBody(request, resetPasswordSchema);
+    if (body.response) return body.response;
+    const { token, password } = body.data;
 
     await connectDb();
-    const wait = await hitAll([{ key: `reset:ip:${clientIp(request)}`, limit: 10, windowSeconds: 900 }]);
+    const wait = await hitAll([{ key: `reset-confirm:ip:${clientIp(request)}`, limit: 10, windowSeconds: 900 }]);
     if (wait) return fail(429, "rate_limited", "Too many attempts", { headers: { "Retry-After": String(wait) } });
+    if (token.length < 20) return linkInvalid();
 
     const passwordHash = await hashPassword(password);
     const result: { userId?: mongoose.Types.ObjectId } = {};
@@ -30,6 +33,8 @@ export async function POST(request: Request) {
     const db = await mongoose.startSession();
     try {
       await db.withTransaction(async () => {
+        // The driver may run this more than once; start every attempt clean (review 03 #10).
+        result.userId = undefined;
         const now = new Date();
         const record = await PasswordResetToken.findOneAndUpdate(
           { tokenHash: hashToken(token), usedAt: { $exists: false }, expiresAt: { $gt: now } },
@@ -45,7 +50,7 @@ export async function POST(request: Request) {
       await db.endSession();
     }
 
-    if (!result.userId) return fail(410, "token_invalid", "This link has expired or was already used");
+    if (!result.userId) return linkInvalid();
 
     const sessionToken = await createSession(result.userId, request.headers.get("user-agent"));
     const response = noContent(204);
