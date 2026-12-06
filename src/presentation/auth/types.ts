@@ -8,6 +8,14 @@ export interface AuthShellProps {
   aside: { title: EmphasisTitle; subtitle?: string };
 }
 
+/** Extra slots used by onboarding: replace the panel's text, or add something under it. */
+export interface AuthShellSlots {
+  asideBody?: import("react").ReactNode;
+  asideFooter?: import("react").ReactNode;
+  /** A wider form column (600px instead of 420px). */
+  wide?: boolean;
+}
+
 export type AlertTone = "error" | "warning" | "neutral";
 export type AlertIcon = "alert" | "lock" | "offline";
 
@@ -21,7 +29,9 @@ export interface AlertMessage {
 export interface FormField {
   name: string;
   label: string;
-  type: "text" | "email" | "password";
+  /** Shown in lighter text after the label, e.g. "optional". */
+  optionalLabel?: string;
+  type: "text" | "email" | "password" | "date";
   value: string;
   autoComplete: string;
   placeholder?: string;

@@ -110,6 +110,18 @@ The couple assigns permissions per member and per module: View, Create, Edit, De
 
 Important operations are recorded with who did it, what they did and when. Examples: a sibling creates a task, a planner edits a vendor, the bride changes an event schedule.
 
+### 3.9 Onboarding: create your wedding
+
+Added 6 Dec 2026. After signing up, a user with no wedding sees one screen, **Create your wedding**:
+
+- **The couple:** bride's name and groom's name (both required), and "You are the bride / groom" so the system knows which owner the account is. Both partners are owners; the creator invites the other from Members.
+- **About the two of you:** optional, up to 300 characters, shown on invitations.
+- **The wedding:** start and end date (end defaults to the start; a single-day wedding keeps both the same), city (required) and venue (optional). The start date can't be in the past or more than 5 years ahead.
+- Time zone (India) and currency (₹) default and can be changed later in Settings. The workspace is named "<first names>'s wedding", renamable in Settings.
+- **Create wedding** creates the workspace with the user as owner and shows a confirmation: congratulations, days to go, three suggested first steps (add events, invite your partner and family, start the guest list) and **Go to your dashboard**.
+- Signing in without any wedding also leads here; anyone who already belongs to a wedding goes straight to the dashboard.
+- In V1 an account creates at most one wedding (it can still join others by invitation).
+
 ## 4. Wedding workspace and dashboard
 
 The dashboard is the command center and shows the whole wedding at a glance.

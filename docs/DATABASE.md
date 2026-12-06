@@ -85,18 +85,19 @@ Indexes: `{ tokenHash: 1 }` unique · `{ userId: 1 }` · `{ expiresAt: 1 }` TTL.
 
 | Field | Type | Rules |
 | --- | --- | --- |
-| name | String | Required, e.g. "Aarav and Meera's Wedding" |
-| partners | [{ name }] | 1 to 2 names, shown on invitations |
+| name | String | Required, generated at onboarding as "<bride first name> & <groom first name>'s wedding", e.g. "Meera & Aarav's wedding" |
+| partners | [{ name, role }] | 1 to 2 entries; `role` is `bride` or `groom`; shown on invitations |
+| story | String | Optional "about the two of you", up to 300 chars (onboarding, PRD 3.9) |
 | startDate, endDate | Date | Wedding date range |
 | timezone | String | IANA zone, default `Asia/Kolkata` |
 | currency | String | ISO code, default `INR` |
-| venue | { name, address, location } | `location` is GeoJSON Point from Geoapify geocoding; used as the default vendor search centre |
+| venue | { name, city, address, location } | `location` is GeoJSON Point from Geoapify geocoding; used as the default vendor search centre |
 | budget | { totalPaise } | Embedded; the couple's own total, may be empty |
 | invitation | { themeKey, headline, message, published } | `themeKey` is one of the three code themes |
 | rsvp | { deadline } | Optional; after it, guest-side RSVP edits are locked |
-| createdBy | ObjectId → users | |
+| createdBy | ObjectId → users | Unique: one created wedding per account in V1 (PRD 3.9) |
 
-Indexes: `{ createdBy: 1 }`. Weddings are found through `workspaceMembers`, not by scanning this collection.
+Indexes: `{ createdBy: 1 }` unique. Weddings are found through `workspaceMembers`, not by scanning this collection.
 
 ### 4.2 workspaceMembers
 
@@ -105,6 +106,7 @@ Indexes: `{ createdBy: 1 }`. Weddings are found through `workspaceMembers`, not 
 | weddingId | ObjectId → weddings | Required |
 | userId | ObjectId → users | Required |
 | role | `owner` \| `member` | Owners are the bride and groom only, at most 2 per wedding; a member can never be promoted to owner (service check) |
+| partnerRole | `bride` \| `groom` | Owners only: which partner this account is |
 | preset | `family` \| `planner` \| `viewer` \| `custom` | Label only; the permissions below are what count |
 | permissions | Object of arrays | One key per module, value = allowed actions, e.g. `{ events: ["view","create","edit"], budget: ["view"] }`. Ignored for owners |
 | invitedBy | ObjectId → users | |
@@ -112,7 +114,7 @@ Indexes: `{ createdBy: 1 }`. Weddings are found through `workspaceMembers`, not 
 
 Module keys and actions follow ERD Section 5.2: `events`, `tasks`, `guests`, `budget`, `vendors`, `gallery`, `live`.
 
-Indexes: `{ weddingId: 1, userId: 1 }` unique · `{ userId: 1 }` (list my weddings).
+Indexes: `{ weddingId: 1, userId: 1 }` unique · `{ userId: 1 }` (list my weddings) · `{ weddingId: 1, partnerRole: 1 }` unique for owners (one bride, one groom).
 
 ### 4.3 workspaceInvites
 

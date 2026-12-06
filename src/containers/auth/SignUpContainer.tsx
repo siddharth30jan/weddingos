@@ -46,7 +46,7 @@ export function SignUpContainer() {
     setProblem(null);
     try {
       await authService.signUp({ name: values.name.trim(), email: values.email.trim(), password: values.password });
-      router.replace(routes.dashboard);
+      router.replace(routes.onboarding);
     } catch (err) {
       setSubmitting(false);
       const wait = rateLimitSeconds(err);

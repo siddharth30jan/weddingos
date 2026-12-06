@@ -1,10 +1,18 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { TitleText } from "../shared/TitleText";
-import type { AuthShellProps } from "./types";
+import type { AuthShellProps, AuthShellSlots } from "./types";
 
 /** Two-panel layout for every auth screen: olive brand panel, then the form. */
-export function AuthShell({ brand, homeHref, aside, children }: AuthShellProps & { children: ReactNode }) {
+export function AuthShell({
+  brand,
+  homeHref,
+  aside,
+  asideBody,
+  asideFooter,
+  wide = false,
+  children,
+}: AuthShellProps & AuthShellSlots & { children: ReactNode }) {
   return (
     <div className="flex min-h-screen flex-wrap bg-page text-ink">
       <aside
@@ -24,15 +32,20 @@ export function AuthShell({ brand, homeHref, aside, children }: AuthShellProps &
           {brand}
         </Link>
         <div>
-          <p className="m-0 max-w-[400px] font-serif text-[clamp(2rem,5vw,2.75rem)] leading-[1.08]">
-            <TitleText title={aside.title} />
-          </p>
-          {aside.subtitle && <p className="mt-4 max-w-[360px] text-[15px] text-on-olive">{aside.subtitle}</p>}
+          {asideBody ?? (
+            <>
+              <p className="m-0 max-w-[400px] font-serif text-[clamp(2rem,5vw,2.75rem)] leading-[1.08]">
+                <TitleText title={aside.title} />
+              </p>
+              {aside.subtitle && <p className="mt-4 max-w-[360px] text-[15px] text-on-olive">{aside.subtitle}</p>}
+            </>
+          )}
+          {asideFooter}
         </div>
       </aside>
 
-      <main id="main" className="flex flex-[1_1_560px] items-center justify-center px-6 py-14">
-        <div className="w-full max-w-[420px]">{children}</div>
+      <main id="main" className={`flex ${wide ? "flex-[1_1_640px]" : "flex-[1_1_560px]"} items-center justify-center px-6 py-14`}>
+        <div className={`w-full ${wide ? "max-w-[600px]" : "max-w-[420px]"}`}>{children}</div>
       </main>
     </div>
   );

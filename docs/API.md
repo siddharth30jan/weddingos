@@ -64,7 +64,7 @@ In the tables below, `W` stands for `/weddings/{weddingId}`.
 | Method | Path | Permission | Purpose |
 | --- | --- | --- | --- |
 | GET | `/weddings` | Signed in | Weddings I belong to |
-| POST | `/weddings` | Signed in | Create a wedding; creator becomes owner. Body: `{ name, partners, startDate, endDate, timezone, currency, venue }` |
+| POST | `/weddings` | Signed in | Onboarding (PRD 3.9): create a wedding; creator becomes owner. Body: `{ brideName, groomName, creatorRole: "bride" or "groom", story, startDate, endDate, city, venueName }` with dates as `YYYY-MM-DD`. Response includes `daysToGo`, computed in the wedding's time zone. Rules: start not in the past and within 5 years; at most 30 days long. Responses: 201 created; 200 with the existing wedding if this user already created one (repeat submit); 409 `wedding_exists` if the user already belongs to another wedding; 422 field errors |
 | GET | `W` | Any member | Wedding details |
 | PATCH | `W` | owner | Update details, venue, `budget.totalPaise`, `invitation` settings, `rsvp.deadline` |
 | DELETE | `W` | owner | Delete the wedding and all its data |

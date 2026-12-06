@@ -5,5 +5,6 @@ export const routes = {
   signUp: "/signup",
   forgotPassword: "/forgot-password",
   resetPassword: "/reset-password",
+  onboarding: "/onboarding",
   dashboard: "/dashboard",
 } as const;

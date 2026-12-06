@@ -40,6 +40,7 @@ export function Field({
       <div className="flex items-baseline justify-between gap-3">
         <label htmlFor={id} className="text-sm font-medium text-ink">
           {field.label}
+          {field.optionalLabel && <span className="ml-1.5 text-[13px] font-normal text-hint">{field.optionalLabel}</span>}
         </label>
         {field.labelAside && (
           <Link href={field.labelAside.href} className="text-sm">

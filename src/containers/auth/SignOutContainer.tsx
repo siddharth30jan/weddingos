@@ -7,7 +7,7 @@ import { SignOutButton } from "@/presentation/shared/SignOutButton";
 import { authService } from "@/services/auth";
 
 /** Ends the session, then goes to sign in. Even if the call fails, the user is sent to sign in. */
-export function SignOutContainer() {
+export function SignOutContainer({ variant = "pill" }: { variant?: "pill" | "link" }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
 
@@ -23,5 +23,5 @@ export function SignOutContainer() {
     router.refresh();
   }
 
-  return <SignOutButton label={busy ? "Signing out…" : "Sign out"} busy={busy} onClick={signOut} />;
+  return <SignOutButton label={busy ? "Signing out…" : "Sign out"} busy={busy} onClick={signOut} variant={variant} />;
 }
