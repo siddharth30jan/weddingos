@@ -67,4 +67,8 @@ export const mockAuthService: AuthService = {
       throw new ApiError({ status: 410, code: "token_invalid", message: "This link has expired or was already used" });
     }
   },
+
+  async signOut() {
+    await wait(300);
+  },
 };

@@ -2,7 +2,7 @@
 
 Branch: `feature/homepage-structure`
 Spec: Design board "Main"; no PRD section (marketing page)
-Status: in review
+Status: frozen (merged into main on 5 Dec 2026)
 
 ## What was built
 

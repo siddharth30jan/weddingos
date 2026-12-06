@@ -2,7 +2,7 @@
 
 Branch: `feature/auth`
 Spec: PRD 3.3 and 3.4, API Reference section 2, design boards on the "Sign in and sign up" page
-Status: in review
+Status: frozen (merged into main on 5 Dec 2026)
 
 ## What was built
 
@@ -97,6 +97,10 @@ Not changed: 13 (input border contrast comes from the design; for the designer),
 | 4 | The global focus ring moved into the base CSS layer, so `outline-none` on the status headings works; a status heading only takes focus after an action, not on first load |
 | 5 | The tab title follows the screen (Check your email, This link has expired, Password updated) |
 | 6 | `data-scroll-behavior="smooth"` on `<html>` silences the Next.js warning |
+
+## Decisions after freeze
+
+- **Reset-link lookup endpoint: skipped for V1** (Siddharth, 5 Dec 2026). The reset screen keeps no "For <email>" line, and an expired link shows as expired after submitting rather than on page load.
 
 ## Known gaps
 

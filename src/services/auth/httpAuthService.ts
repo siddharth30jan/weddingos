@@ -16,4 +16,7 @@ export const httpAuthService: AuthService = {
   async resetPassword(input) {
     await apiRequest<void>("POST", "/auth/reset-password", input);
   },
+  async signOut() {
+    await apiRequest<void>("POST", "/auth/signout");
+  },
 };
