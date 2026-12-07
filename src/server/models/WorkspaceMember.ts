@@ -1,7 +1,10 @@
 import "server-only";
 import { Schema, model, models, type InferSchemaType, type Model } from "mongoose";
 
-/** Database design 4.2. Owners are the bride and groom only (at most 2 per wedding). */
+/**
+ * Database design 4.2. Owners are the bride and groom only (at most 2 per wedding); everyone
+ * invited is a member. What each role may do lives in `src/lib/permissions.ts`, not here.
+ */
 const workspaceMemberSchema = new Schema(
   {
     weddingId: { type: Schema.Types.ObjectId, ref: "Wedding", required: true },
@@ -18,12 +21,10 @@ const workspaceMemberSchema = new Schema(
         "Owners must be the bride or the groom",
       ],
     },
-    preset: { type: String, enum: ["family", "planner", "viewer", "custom"] },
-    permissions: { type: Schema.Types.Mixed, default: {} },
     invitedBy: { type: Schema.Types.ObjectId, ref: "User" },
     joinedAt: { type: Date, default: Date.now },
   },
-  { timestamps: true, minimize: false },
+  { timestamps: true },
 );
 workspaceMemberSchema.index({ weddingId: 1, userId: 1 }, { unique: true });
 workspaceMemberSchema.index({ userId: 1 });

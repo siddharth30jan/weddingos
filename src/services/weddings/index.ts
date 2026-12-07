@@ -8,4 +8,7 @@ export const weddingService: WeddingService = {
     const { wedding } = await apiRequest<{ wedding: Wedding }>("POST", "/weddings", input);
     return wedding;
   },
+  async setActive(weddingId: string) {
+    await apiRequest<{ weddingId: string }>("POST", "/weddings/active", { weddingId });
+  },
 };

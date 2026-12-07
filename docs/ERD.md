@@ -120,30 +120,29 @@ Sign-in, sign-up and reset requests are rate limited per IP and per email (for e
 
 ### 4.5 Workspace invites
 
-A member invite stores the invitee's email, permissions and a hashed token, and emails a `/join/[token]` link valid for 7 days. Opening it routes to sign up or sign in; once signed in with any account, the invite is accepted and a WorkspaceMember record is created.
+A member invite stores the invitee's name, email, role (always `member`, except the couple's partner) and a hashed token, and emails a `/join/[token]` link valid for 7 days. Opening it routes to sign up or sign in (the invited email is pre-filled); once signed in with the invited email, the invite is accepted and a member WorkspaceMember record is created. A different account is refused. Resending issues a new link and the old one stops working.
 
 ## 5. Authorization and workspace isolation
 
 ### 5.1 Roles
 
 - **Owner:** the bride and groom (up to two owners per wedding). Full access to everything, including members, permissions and deleting the wedding. No member can ever be promoted to owner.
-- **Member:** everyone else, with permissions set per module by an owner.
-- **Presets** (Family, Planner, Viewer) pre-fill a member's permissions; owners can adjust any box afterwards.
+- **Member:** everyone else. Every invite creates a member; there is no role picker and no per-member permission editing in V1.
 
 ### 5.2 Permission model
 
-Each member stores a permission set: for each module, the actions they may perform.
+Permissions come from the role, defined once in code (`MEMBER_PERMISSIONS`), not stored per member. Owners can do everything.
 
-| Module | Actions available |
-| --- | --- |
-| Events | view, create, edit, delete |
-| Tasks | view, create, edit, delete, assign |
-| Guests and Invitations | view, create, edit, delete, send (emails, reminders, WhatsApp share) |
-| Budget | view, edit |
-| Vendors | view, create, edit, delete |
-| Gallery | view, upload, delete, manage links |
-| Live Streaming | view, edit, send |
-| Members | owners only |
+| Module | Member actions | Owner-only actions |
+| --- | --- | --- |
+| Events | view, create, edit | delete |
+| Tasks | view, create, edit | delete, assign |
+| Guests and Invitations | view, create, edit, send (WhatsApp share) | delete, publish invitation, reminders, export |
+| Budget | none | view, edit |
+| Vendors | view, create, edit | delete, payments |
+| Gallery | view, upload | delete, manage links |
+| Live Streaming | view | edit, send |
+| Members | view list | invite, revoke, remove |
 
 Task edit rule: a member can always update the status of a task assigned to them, even without task edit permission.
 

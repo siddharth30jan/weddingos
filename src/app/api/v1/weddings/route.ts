@@ -10,6 +10,7 @@ import { createWeddingSchema } from "@/server/weddings/schemas";
 import { parseDay, todayIn } from "@/server/weddings/dates";
 import { toPublicWedding } from "@/server/weddings/present";
 import { weddingsForUser } from "@/server/weddings/queries";
+import { setActiveWeddingCookie } from "@/server/weddings/active";
 import { fail, ok, parseJsonBody, serverError } from "@/server/http/respond";
 import { MAX_WEDDING_DAYS, MAX_YEARS_AHEAD, WEDDING_TIMEZONE, addDays, addYears } from "@/lib/weddingRules";
 
@@ -125,7 +126,9 @@ export async function POST(request: NextRequest) {
 
     const created = weddingId ? await Wedding.findById(weddingId).lean() : null;
     if (!created) throw new Error("Wedding was not created");
-    return ok({ wedding: toPublicWedding(created, { role: "owner", partnerRole: input.creatorRole }) }, 201);
+    const response = ok({ wedding: toPublicWedding(created, { role: "owner", partnerRole: input.creatorRole }) }, 201);
+    setActiveWeddingCookie(response, String(created._id));
+    return response;
   } catch (err) {
     return serverError(err, "weddings:create");
   }

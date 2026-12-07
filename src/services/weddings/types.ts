@@ -29,4 +29,6 @@ export interface CreateWeddingInput {
 
 export interface WeddingService {
   create(input: CreateWeddingInput): Promise<Wedding>;
+  /** Which wedding the dashboard shows (API 3.1). */
+  setActive(weddingId: string): Promise<void>;
 }

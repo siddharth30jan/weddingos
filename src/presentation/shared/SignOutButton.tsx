@@ -3,6 +3,7 @@
 const styles = {
   pill: "cursor-pointer rounded-full border border-line-strong bg-cream px-6 py-3 text-[15px] font-medium text-ink transition-colors hover:border-olive",
   link: "cursor-pointer border-0 bg-transparent p-0 text-sm font-medium text-olive underline hover:text-olive-deep",
+  onDark: "cursor-pointer border-0 bg-transparent p-0 text-sm font-medium text-on-deep underline hover:text-white",
 } as const;
 
 /** Sign-out control, as a pill button or an inline link. Pure presentation. */

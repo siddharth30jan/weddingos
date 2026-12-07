@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { routes } from "@/lib/routes";
+import { routes, withNext } from "@/lib/routes";
 import { AuthShell } from "@/presentation/auth/AuthShell";
 import { AuthFormView } from "@/presentation/auth/AuthFormView";
 import type { AlertMessage, RichText } from "@/presentation/auth/types";
@@ -15,9 +15,13 @@ import { firstInvalid, validateCurrentPassword, validateEmail } from "./validati
 type Field = "email" | "password";
 const ORDER: Field[] = ["email", "password"];
 
-export function SignInContainer() {
+/**
+ * `next` (a join link, already checked by the page) is where to go after signing in; `email`
+ * pre-fills the form when arriving from an invite.
+ */
+export function SignInContainer({ next = null, email = "" }: { next?: string | null; email?: string }) {
   const router = useRouter();
-  const form = useAuthForm<Field, RichText>({ email: "", password: "" });
+  const form = useAuthForm<Field, RichText>({ email, password: "" });
   const [submitting, setSubmitting] = useState(false);
   const [problem, setProblem] = useState<GeneralProblem | "invalid" | null>(null);
   const lock = useCountdown();
@@ -43,7 +47,7 @@ export function SignInContainer() {
     setProblem(null);
     try {
       await authService.signIn({ email: values.email.trim(), password: values.password });
-      router.replace(routes.dashboard);
+      router.replace(next ?? routes.dashboard);
     } catch (err) {
       setSubmitting(false);
       const wait = rateLimitSeconds(err);
@@ -122,7 +126,7 @@ export function SignInContainer() {
           icon: submitting ? "spinner" : canRetry ? "retry" : undefined,
           disabled,
         }}
-        footer={c.footer}
+        footer={{ ...c.footer, link: { ...c.footer.link, href: withNext(c.footer.link.href, next) } }}
         onFieldChange={(name, value) => form.change(name as Field, value)}
         onSubmit={submit}
       />

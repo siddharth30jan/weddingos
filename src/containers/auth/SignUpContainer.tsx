@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { routes } from "@/lib/routes";
+import { routes, withNext } from "@/lib/routes";
 import { AuthShell } from "@/presentation/auth/AuthShell";
 import { AuthFormView } from "@/presentation/auth/AuthFormView";
 import type { AlertMessage, RichText } from "@/presentation/auth/types";
@@ -15,9 +15,10 @@ import { firstInvalid, validateEmail, validateName, validateNewPassword } from "
 type Field = "name" | "email" | "password";
 const ORDER: Field[] = ["name", "email", "password"];
 
-export function SignUpContainer() {
+/** `next` (a join link) is where to go after signing up; otherwise onboarding. `email` pre-fills the form. */
+export function SignUpContainer({ next = null, email = "" }: { next?: string | null; email?: string }) {
   const router = useRouter();
-  const form = useAuthForm<Field, RichText>({ name: "", email: "", password: "" });
+  const form = useAuthForm<Field, RichText>({ name: "", email, password: "" });
   const [submitting, setSubmitting] = useState(false);
   const [alert, setAlert] = useState<AlertMessage | undefined>();
   const [problem, setProblem] = useState<GeneralProblem | null>(null);
@@ -46,7 +47,7 @@ export function SignUpContainer() {
     setProblem(null);
     try {
       await authService.signUp({ name: values.name.trim(), email: values.email.trim(), password: values.password });
-      router.replace(routes.onboarding);
+      router.replace(next ?? routes.onboarding);
     } catch (err) {
       setSubmitting(false);
       const wait = rateLimitSeconds(err);
@@ -117,7 +118,7 @@ export function SignUpContainer() {
           icon: submitting ? "spinner" : problem ? "retry" : undefined,
           disabled: submitting,
         }}
-        footer={c.footer}
+        footer={{ ...c.footer, link: { ...c.footer.link, href: withNext(c.footer.link.href, next) } }}
         onFieldChange={(name, value) => form.change(name as Field, value)}
         onSubmit={submit}
       />

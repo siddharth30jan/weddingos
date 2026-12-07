@@ -107,12 +107,10 @@ Indexes: `{ createdBy: 1 }` unique. Weddings are found through `workspaceMembers
 | userId | ObjectId → users | Required |
 | role | `owner` \| `member` | Owners are the bride and groom only, at most 2 per wedding; a member can never be promoted to owner (service check) |
 | partnerRole | `bride` \| `groom` | Owners only: which partner this account is |
-| preset | `family` \| `planner` \| `viewer` \| `custom` | Label only; the permissions below are what count |
-| permissions | Object of arrays | One key per module, value = allowed actions, e.g. `{ events: ["view","create","edit"], budget: ["view"] }`. Ignored for owners |
 | invitedBy | ObjectId → users | |
 | joinedAt | Date | |
 
-Module keys and actions follow ERD Section 5.2: `events`, `tasks`, `guests`, `budget`, `vendors`, `gallery`, `live`.
+Permissions are not stored: they follow from `role` (ERD Section 5.2). Every invited person is a `member`.
 
 Indexes: `{ weddingId: 1, userId: 1 }` unique · `{ userId: 1 }` (list my weddings) · `{ weddingId: 1, partnerRole: 1 }` unique for owners (one bride, one groom).
 
@@ -122,14 +120,16 @@ Indexes: `{ weddingId: 1, userId: 1 }` unique · `{ userId: 1 }` (list my weddin
 | --- | --- | --- |
 | weddingId | ObjectId → weddings | Required |
 | email | String | Lowercased invitee email |
-| role, preset, permissions | As in workspaceMembers | Copied on acceptance |
+| name | String | Invitee's name, shown in the members list while pending |
+| role | `member` | Always `member`. (The planned partner invite, which adds the second owner, will be its own flow.) |
 | tokenHash | String | Unique |
 | status | `pending` \| `accepted` \| `revoked` | |
-| expiresAt | Date | 7 days after sending |
+| sentAt | Date | Last time the link was (re)sent |
+| expiresAt | Date | 7 days after `sentAt` |
 | invitedBy, acceptedBy | ObjectId → users | |
 | acceptedAt | Date | |
 
-Indexes: `{ tokenHash: 1 }` unique · `{ weddingId: 1, status: 1 }` · `{ weddingId: 1, email: 1 }`. Expired invites stay for history (no TTL) and are shown as expired.
+Indexes: `{ tokenHash: 1 }` unique · `{ weddingId: 1, email: 1 }` unique where `status = pending` (one open invite per email) · `{ weddingId: 1, status: 1, sentAt: -1 }` (Waiting to join). Expired invites stay pending until resent or withdrawn and are shown as expired; no TTL.
 
 ## 5. Events and tasks
 

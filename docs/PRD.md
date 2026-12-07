@@ -68,7 +68,7 @@ Workspace Members and Permissions is part of module 2.
 
 ### 3.1 Primary users
 
-The bride and groom own the wedding workspace and have full administrative access. Ownership stays with them only; no parent, planner or other member can ever become an owner. They create and configure the wedding, manage events, guests, invitations, budget, vendors, gallery and live-stream links, invite workspace members, assign permissions, and monitor all tasks and activity.
+The bride and groom own the wedding workspace and have full administrative access. Ownership stays with them only; no parent, planner or other member can ever become an owner. They create and configure the wedding, manage events, guests, invitations, budget, vendors, gallery and live-stream links, invite workspace members and monitor all tasks and activity. In the product they are the **admins**: the only accounts with full access.
 
 ### 3.2 Secondary users
 
@@ -92,9 +92,10 @@ Parents, siblings, other family members, close friends and professional planners
 
 ### 3.5 Joining a workspace
 
-- The couple invites a member by email and chooses their permissions.
+- The couple invites people from the **Members** section of the dashboard (an invite panel inside the dashboard, not a separate page) by entering a name and email address.
+- **Every invite is for the Member role.** There is no role or permission picker, and an invite can never grant admin (owner) access. The one exception is the couple's own partner: "Invite your partner" adds the other half of the couple as the second owner, and only while the wedding has fewer than two owners.
 - The invitee receives an email with a join link.
-- If they have no account, they sign up; if they do, they sign in. Either way they are added to the wedding with the assigned permissions.
+- If they have no account, they sign up; if they do, they sign in. Either way they are added to the wedding as a Member.
 - One user account can belong to more than one wedding workspace.
 
 ### 3.6 Who does not need an account
@@ -104,7 +105,27 @@ Parents, siblings, other family members, close friends and professional planners
 
 ### 3.7 Role-based access control
 
-The couple assigns permissions per member and per module: View, Create, Edit, Delete, Assign tasks, and Manage a specific module. Example: a family member handling vendors can manage vendor records without seeing or changing the budget. The couple always retains full control, and permissions are enforced on the server.
+V1 has exactly two roles, and nobody chooses between them when inviting:
+
+- **Admin (owner):** the bride and groom only. Full access to every module, members, settings and deleting the wedding.
+- **Member:** everyone who is invited (parents, siblings, friends, planners). One fixed set of limited actions, the same for every member; it cannot be raised, and a member can never be promoted to admin.
+
+What a member can do:
+
+| Module | Member can | Admin only |
+| --- | --- | --- |
+| Overview and timeline | View | |
+| Events | View, create, edit | Delete (and the cancellation emails it sends) |
+| Tasks | View, create, edit, update the status of tasks assigned to them | Delete, assign and reassign |
+| Guests and Invitations | View, add and edit households, send via WhatsApp | Delete households, design and publish the invitation, send reminders, export CSV |
+| Budget | Nothing (section hidden) | Everything |
+| Vendors | View, add, edit, shortlist | Delete, record payments |
+| Gallery | View, upload | Delete media, manage upload links |
+| Live Streaming | View | Add and edit links, send links |
+| Members | See who is in the wedding | Invite, resend, revoke, remove |
+| Settings | Leave the wedding | Wedding details, delete the wedding |
+
+Permissions are enforced on the server; the UI hides what a member can't do. Per-member custom permissions are out of scope for V1.
 
 ### 3.8 Activity tracking
 
@@ -151,7 +172,7 @@ Name, description, date, start and end time, venue, address, event budget alloca
 
 ### 5.2 Event workspace
 
-Each event has its own page with Overview, Schedule, Tasks, Vendors, Guests, Budget and Live Stream sections. Authorized members can create and edit events according to their permissions.
+Each event has its own page with Overview, Schedule, Tasks, Vendors, Guests, Budget and Live Stream sections. Members can create and edit events; only the couple can delete them.
 
 ### 5.3 Master timeline
 
@@ -161,7 +182,7 @@ The dashboard shows one consolidated timeline of all events. Changes to an event
 
 ### 6.1 Task creation
 
-Any member with task-create permission can create tasks; it is not limited to the couple. Each task has a title, description, associated event (optional), assignee, creation date, deadline, priority and status.
+Any member can create tasks; it is not limited to the couple. Each task has a title, description, associated event (optional), assignee, creation date, deadline, priority and status.
 
 ### 6.2 Statuses
 
@@ -169,7 +190,7 @@ Pending, In Progress, Completed, Delayed. A task past its deadline and not Compl
 
 ### 6.3 Assignment
 
-Members with assign permission can assign or reassign tasks to any workspace member. The assignee gets an email notification.
+The couple assigns or reassigns tasks to any workspace member. The assignee gets an email notification.
 
 ### 6.4 Couple controls
 
@@ -254,7 +275,7 @@ Shows total households, total accompanying guests, confirmed attendees, attendan
 - Reminders reuse the original link and token; no new token is created.
 - No reminder count limit. Every attempt, its timestamp and delivery status are recorded.
 - Failed reminders are visible and retryable by the user.
-- Only members with guest-management permission can send reminders.
+- Only the couple can send reminders.
 - Reminders are always triggered by a user. There is no automatic or scheduled reminder sending in V1, and no WhatsApp reminders.
 
 ## 10. Budget management
@@ -314,7 +335,7 @@ The gallery combines all three sources and can be organized and filtered by even
 ### 12.3 Who can view
 
 - **Couple:** the full Gallery section in the dashboard.
-- **Workspace members:** the same gallery; managing actions follow their permissions.
+- **Workspace members:** the same gallery; they can upload, and only the couple can delete or manage links.
 - **Guests:** view the gallery through their own household invitation link.
 - **Photographers:** upload only; their link does not open the gallery.
 - There is no standalone public gallery link, and gallery pages are hidden from search engines. Revoking a household's link removes its gallery access.
@@ -387,7 +408,7 @@ These are the product's main entities. The database design (collections, embeddi
 | Session | Signed-in session for a user |
 | PasswordResetToken | One-time, expiring password reset link |
 | Wedding | The wedding workspace |
-| WorkspaceMember | A user's membership and permissions in a wedding |
+| WorkspaceMember | A user's membership and role (owner or member) in a wedding |
 | WorkspaceInvite | Pending invitation for someone to join a wedding |
 | Event | Individual wedding event |
 | Task | Wedding or event task, with assignee and history |
@@ -469,7 +490,7 @@ User-initiated WhatsApp invitation sharing (Section 8.4) is included in V1.
 
 - [ ] A couple can create a wedding workspace and invite members by email.
 - [ ] Invited members join after signing up or signing in.
-- [ ] Permissions are assigned and enforced on the server.
+- [ ] Invites always create Members (never admins), and the fixed member permissions are enforced on the server.
 - [ ] Authorized members create tasks; the couple monitors, edits, reassigns and deletes them.
 
 ### Events

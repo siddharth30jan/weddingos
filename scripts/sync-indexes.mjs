@@ -29,4 +29,7 @@ async function ensure(collection, key, options) {
 
 await ensure("weddings", { createdBy: 1 }, { unique: true });
 await ensure("workspacemembers", { weddingId: 1, partnerRole: 1 }, { unique: true, partialFilterExpression: { role: "owner" } });
+await ensure("workspaceinvites", { tokenHash: 1 }, { unique: true });
+await ensure("workspaceinvites", { weddingId: 1, email: 1 }, { unique: true, partialFilterExpression: { status: "pending" } });
+await ensure("workspaceinvites", { weddingId: 1, status: 1, sentAt: -1 }, {});
 await mongoose.disconnect();

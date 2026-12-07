@@ -420,41 +420,6 @@
           }
         },
         {
-          "name": "Update member permissions",
-          "request": {
-            "method": "PATCH",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/weddings/{{weddingId}}/members/{{memberId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "weddings",
-                "{{weddingId}}",
-                "members",
-                "{{memberId}}"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"preset\": \"custom\",\n  \"permissions\": {\n    \"guests\": [\n      \"view\",\n      \"create\",\n      \"edit\"\n    ],\n    \"budget\": []\n  }\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          }
-        },
-        {
           "name": "Remove member",
           "request": {
             "method": "DELETE",
@@ -546,7 +511,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"planner@example.com\",\n  \"preset\": \"planner\",\n  \"permissions\": {\n    \"events\": [\n      \"view\",\n      \"create\",\n      \"edit\"\n    ],\n    \"tasks\": [\n      \"view\",\n      \"create\",\n      \"edit\",\n      \"assign\"\n    ]\n  }\n}",
+              "raw": "{\n  \"name\": \"Priya Sharma\",\n  \"email\": \"priya@example.com\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

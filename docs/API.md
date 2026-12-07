@@ -65,6 +65,7 @@ In the tables below, `W` stands for `/weddings/{weddingId}`.
 | --- | --- | --- | --- |
 | GET | `/weddings` | Signed in | Weddings I belong to |
 | POST | `/weddings` | Signed in | Onboarding (PRD 3.9): create a wedding; creator becomes owner. Body: `{ brideName, groomName, creatorRole: "bride" or "groom", story, startDate, endDate, city, venueName }` with dates as `YYYY-MM-DD`. Response includes `daysToGo`, computed in the wedding's time zone. Rules: start not in the past and within 5 years; at most 30 days long. Responses: 201 created; 200 with the existing wedding if this user already created one (repeat submit); 409 `wedding_exists` if the user already belongs to another wedding; 422 field errors |
+| POST | `/weddings/active` | Signed in | Choose which of my weddings the dashboard shows. Body `{ weddingId }`; sets the `wos_wedding` cookie (also set on create and on accepting an invite). 404 if not a member |
 | GET | `W` | Any member | Wedding details |
 | PATCH | `W` | owner | Update details, venue, `budget.totalPaise`, `invitation` settings, `rsvp.deadline` |
 | DELETE | `W` | owner | Delete the wedding and all its data |
@@ -74,21 +75,24 @@ In the tables below, `W` stands for `/weddings/{weddingId}`.
 
 | Method | Path | Permission | Purpose |
 | --- | --- | --- | --- |
-| GET | `W/members` | Any member | List members with roles and permissions |
-| PATCH | `W/members/{memberId}` | owner | Change a member's `preset` and `permissions`. Role cannot be changed to owner |
-| DELETE | `W/members/{memberId}` | owner | Remove a member (owners cannot be removed) |
-| POST | `W/members/me/leave` | Member | Leave the wedding |
+| GET | `W/members` | Any member | `{ members: [{ id, name, email, role, partnerRole, joinedOn, isYou }], invites, you: { role } }`. Owners first. `invites` (open ones) is filled for owners only |
+| DELETE | `W/members/{memberId}` | owner | Remove a member. 204; 403 `cannot_remove_admin` for an owner; 404 if not in this wedding |
+| POST | `W/members/me/leave` | Member | Leave the wedding. 204; 403 `admins_cannot_leave` for owners |
 
 ### 3.3 Workspace invites
 
+Every invite is for the `member` role; an invite can never grant owner access (PRD 3.5). Invites and resends share one daily email budget per wedding (30).
+
 | Method | Path | Permission | Purpose |
 | --- | --- | --- | --- |
-| GET | `W/invites` | owner | Pending and past invites |
-| POST | `W/invites` | owner | Invite by email; sends the join email. Body: `{ email, preset, permissions }`. A second owner (the other partner) is invited with `role: "owner"` while fewer than 2 owners exist |
-| POST | `W/invites/{inviteId}/resend` | owner | Send the join email again |
-| DELETE | `W/invites/{inviteId}` | owner | Revoke an invite |
-| GET | `/invites/{token}` | Public | Preview: wedding name and who invited you; 410 if expired or revoked |
-| POST | `/invites/{token}/accept` | Signed in | Join the wedding with the invited permissions |
+| GET | `W/invites` | owner | Open invites (pending, including expired ones), newest first: `[{ id, name, email, role, invitedOn, expiresOn, expired }]` |
+| POST | `W/invites` | owner | Invite by email and send the join email. Body: `{ name, email }` only; any other field (such as `role`) is a 422. 201 `{ invite, emailSent }`; 409 `already_member` or `already_invited` (with `details.email`); 429 over the daily budget. An expired open invite to the same email is renewed |
+| POST | `W/invites/{inviteId}/resend` | owner | New link, 7 more days; the old link stops working. 200 `{ invite, emailSent }`; 404 if withdrawn or accepted; 429 (budget, or 5 a day per invite) |
+| DELETE | `W/invites/{inviteId}` | owner | Withdraw; the link stops working. 204; 404 |
+| GET | `/invites/{token}` | Public | Preview `{ couple, invitedBy, email, name, role, startDate, endDate, city, expiresOn }`. 410 `invite_gone` for wrong, used, withdrawn or expired links. 60 per 10 minutes per IP |
+| POST | `/invites/{token}/accept` | Signed in | Join as a member. Must be signed in with the invited email: 403 `wrong_account`. 410 `invite_gone`. Repeating it returns 200 while still a member. Sets the active-wedding cookie |
+
+Planned, not built: `POST W/invites/partner` (owner) to add the other partner as the second owner while the wedding has one.
 
 ## 4. Events and live streams
 

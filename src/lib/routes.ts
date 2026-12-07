@@ -7,4 +7,25 @@ export const routes = {
   resetPassword: "/reset-password",
   onboarding: "/onboarding",
   dashboard: "/dashboard",
+  members: "/dashboard/members",
 } as const;
+
+/** The page a member-invite email links to. */
+export const joinRoute = (token: string) => `/join/${encodeURIComponent(token)}`;
+
+/**
+ * Where sign-in and sign-up may send someone afterwards (`?next=`). Only join links are allowed,
+ * so the parameter can't be used to bounce people to another site or an arbitrary page.
+ */
+export function safeNext(raw: string | string[] | undefined): string | null {
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  return value && /^\/join\/[A-Za-z0-9_-]{20,200}$/.test(value) ? value : null;
+}
+
+/**
+ * `/signin?next=/join/…`, or the bare route when there is nowhere to come back to. The invited
+ * email is not put in the URL; the page looks it up from the join link on the server.
+ */
+export function withNext(path: string, next: string | null): string {
+  return next ? `${path}?${new URLSearchParams({ next }).toString()}` : path;
+}

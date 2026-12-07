@@ -1,26 +1,30 @@
-/** Temporary landing page after sign-in until the dashboard feature is built. Server-only: reads the session. */
-import { redirect } from "next/navigation";
+/** Overview until the dashboard feature is built: the wedding, days to go, and a way into Members. Server-only. */
 import { connection } from "next/server";
+import { can } from "@/lib/permissions";
 import { routes } from "@/lib/routes";
-import { getCurrentUser } from "@/server/auth/session";
-import { weddingsForUser } from "@/server/weddings/queries";
-import { ComingSoon } from "@/presentation/shared/ComingSoon";
-import { SignOutContainer } from "../auth/SignOutContainer";
+import { OverviewPlaceholder } from "@/presentation/dashboard/OverviewPlaceholder";
 import { countdownText } from "../shared/countdown";
+import { formatDateRange } from "../onboarding/format";
+import { DashboardFrameContainer, loadDashboard } from "./DashboardFrameContainer";
 
 export async function DashboardPlaceholderContainer() {
   await connection(); // per request: uses the session and today's date
-  const user = await getCurrentUser();
-  if (!user) redirect(routes.signIn);
-  const [wedding] = await weddingsForUser(user.id);
-  if (!wedding) redirect(routes.onboarding);
+  const context = await loadDashboard();
+  const { wedding } = context;
+  const where = [wedding.venue.name, wedding.venue.city].filter(Boolean).join(", ");
 
   return (
-    <ComingSoon
-      title={wedding.name}
-      body={`${countdownText(wedding.daysToGo)} Signed in as ${user.email}. The full dashboard is the next feature being built.`}
-      link={{ href: routes.home, label: "Back to the homepage" }}
-      action={<SignOutContainer />}
-    />
+    <DashboardFrameContainer context={context} active="overview">
+      <OverviewPlaceholder
+        title={wedding.name}
+        meta={[formatDateRange(wedding.startDate, wedding.endDate), where].filter(Boolean).join(" · ")}
+        countdown={countdownText(wedding.daysToGo)}
+        body="The full overview (events, tasks, guests and budget at a glance) is the next feature being built."
+        link={{
+          href: routes.members,
+          label: can(wedding.role, "members", "invite") ? "Invite your family and planner" : "See who's planning",
+        }}
+      />
+    </DashboardFrameContainer>
   );
 }

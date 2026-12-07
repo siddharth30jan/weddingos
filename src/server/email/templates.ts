@@ -16,3 +16,28 @@ export function passwordResetEmail({ name, link }: { name: string; link: string 
 </div>`;
   return { subject, text, html };
 }
+
+export function memberInviteEmail({
+  inviteeName,
+  inviterName,
+  couple,
+  link,
+  expiresOn,
+}: {
+  inviteeName: string;
+  inviterName: string;
+  couple: string;
+  link: string;
+  expiresOn: string;
+}) {
+  const subject = `${inviterName} invited you to help plan ${couple}'s wedding`;
+  const text = `Hi ${inviteeName},\n\n${inviterName} invited you to join ${couple}'s wedding on WeddingOS as a member. Open this link to join; it works until ${expiresOn}:\n${link}\n\nSign up or sign in with this email address.\n\nWeddingOS`;
+  const html = `<div style="font-family:Inter,Arial,sans-serif;color:#2B2A24;max-width:480px">
+<p>Hi ${escape(inviteeName)},</p>
+<p>${escape(inviterName)} invited you to join <strong>${escape(couple)}</strong>'s wedding on WeddingOS as a member.</p>
+<p><a href="${escape(link)}" style="display:inline-block;background:#4E5B30;color:#fff;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:600">Join the wedding</a></p>
+<p style="color:#4A473C;font-size:14px">Sign up or sign in with this email address. The link works until ${escape(expiresOn)}.</p>
+<p style="color:#4A473C;font-size:14px">WeddingOS</p>
+</div>`;
+  return { subject, text, html };
+}
