@@ -93,7 +93,7 @@ Parents, siblings, other family members, close friends and professional planners
 ### 3.5 Joining a workspace
 
 - The couple invites people from the **Members** section of the dashboard (an invite panel inside the dashboard, not a separate page) by entering a name and email address.
-- **Every invite is for the Member role.** There is no role or permission picker, and an invite can never grant admin (owner) access. The one exception is the couple's own partner: "Invite your partner" adds the other half of the couple as the second owner, and only while the wedding has fewer than two owners.
+- **Every invite is for the Member role.** There is no role or permission picker, and an invite can never grant admin (owner) access. The couple does not invite each other: in V1 the bride and groom share one account (decided 7 Dec 2026), so invites are only for family, friends and planners.
 - The invitee receives an email with a join link.
 - If they have no account, they sign up; if they do, they sign in. Either way they are added to the wedding as a Member.
 - One user account can belong to more than one wedding workspace.
@@ -135,11 +135,11 @@ Important operations are recorded with who did it, what they did and when. Examp
 
 Added 6 Dec 2026. After signing up, a user with no wedding sees one screen, **Create your wedding**:
 
-- **The couple:** bride's name and groom's name (both required), and "You are the bride / groom" so the system knows which owner the account is. Both partners are owners; the creator invites the other from Members.
+- **The couple:** bride's name and groom's name (both required), and "You are the bride / groom" so the system knows which owner the account is. The couple shares this one account in V1; the partner signs in with the same email and password.
 - **About the two of you:** optional, up to 300 characters, shown on invitations.
 - **The wedding:** start and end date (end defaults to the start; a single-day wedding keeps both the same), city (required) and venue (optional). The start date can't be in the past or more than 5 years ahead.
 - Time zone (India) and currency (₹) default and can be changed later in Settings. The workspace is named "<first names>'s wedding", renamable in Settings.
-- **Create wedding** creates the workspace with the user as owner and shows a confirmation: congratulations, days to go, three suggested first steps (add events, invite your partner and family, start the guest list) and **Go to your dashboard**.
+- **Create wedding** creates the workspace with the user as owner and shows a confirmation: congratulations, days to go, three suggested first steps (add events, invite your family and planner, start the guest list) and **Go to your dashboard**.
 - Signing in without any wedding also leads here; anyone who already belongs to a wedding goes straight to the dashboard.
 - In V1 an account creates at most one wedding (it can still join others by invitation).
 

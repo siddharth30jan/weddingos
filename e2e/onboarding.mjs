@@ -81,7 +81,7 @@ try {
   const done = await page.locator("main:visible").innerText();
   check("confirmation greets the creator", /Congratulations, Meera!/.test(done));
   check("confirmation shows days to go", /70 days to go/.test(done), (done.match(/\d+ days? to go/) ?? ["none"])[0]);
-  check("confirmation suggests inviting family", /Invite your family/.test(done) && /Aarav as the second admin/.test(done));
+  check("confirmation suggests inviting family", /Invite your family/.test(done) && /Share your sign-in with Aarav/.test(done));
   await page.screenshot({ path: `${OUT}/4-done.png`, fullPage: true });
 
   // The API returns the same wedding on a repeat submit, never a second one.

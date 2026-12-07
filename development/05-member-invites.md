@@ -48,7 +48,7 @@ Status: in review
 | --- | --- |
 | 1 (major) | Active wedding: accepting an invite (and creating a wedding) sets a `wos_wedding` cookie; the dashboard shows that wedding while you're in it; "Switch wedding" in the sidebar for people in more than one; `POST /weddings/active` |
 | 2 | Resend, renew and withdraw are single atomic updates on a still-pending invite; accept only flips the invite with the same link and before expiry, so an old link loses to a resend |
-| 3 | Onboarding no longer sends the couple to Members to invite their partner; the invite panel warns while the wedding has one admin |
+| 3 | Decided with the owner: the couple shares one account (V1), so there is no partner invite. Onboarding now says so instead of pointing at Members |
 | 4 | `sendEmail` reports whether the email went out; invite and resend return `emailSent`, and the screen says when the email didn't go out; the link is built before anything is saved |
 | 5 | One per-wedding email budget for invites and resends, counted after the duplicate and existence checks |
 | 6 | Withdraw and resend are logged (writes and their log entries are still separate; noted below) |
@@ -63,6 +63,6 @@ Not changed: 6 (putting each write and its activity entry in one transaction; ke
 
 ## Known gaps
 
-- "Invite your partner" (adding the other half of the couple as the second admin) is not built yet; the API reference describes it.
+- The couple shares one account in V1 (owner decision, 7 Dec). If the partner signs up separately, they get their own wedding; there is no way to link two accounts.
 - Real emails wait for the Resend key.
 - Sign-in and sign-up now render per request (they read `?next=`), so they show a blank frame for a moment before the form.

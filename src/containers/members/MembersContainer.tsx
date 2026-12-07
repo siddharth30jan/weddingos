@@ -261,7 +261,6 @@ export function MembersContainer({ weddingId, role, initial }: { weddingId: stri
         submit: { label: submitting ? c.panel.submitting : c.panel.submit, busy: submitting },
         cancelLabel: c.panel.cancel,
         problem: panelProblem,
-        note: owners.length < 2 ? c.panel.partnerNote : undefined,
         busy: submitting,
         focusRequest,
         onChange: (name, value) => {

@@ -35,7 +35,7 @@ export const copy = {
       { value: "bride" as const, label: "Bride" },
       { value: "groom" as const, label: "Groom" },
     ],
-    hint: "You'll both be admins. Adding your partner as the second admin is coming soon.",
+    hint: "The two of you share this account, so your partner signs in with the same email and password.",
   },
   story: {
     label: "About the two of you",
@@ -94,7 +94,7 @@ export const copy = {
       },
       {
         title: "Invite your family and planner",
-        text: `They join as members. Adding ${partner} as the second admin is coming soon.`,
+        text: `They join as members to help with events, guests and tasks. Share your sign-in with ${partner}.`,
         tone: "terracotta" as const,
       },
       { title: "Start your guest list", text: "Add families, then send invitations when you're ready.", tone: "sage" as const },

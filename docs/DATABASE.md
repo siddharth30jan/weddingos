@@ -121,7 +121,7 @@ Indexes: `{ weddingId: 1, userId: 1 }` unique · `{ userId: 1 }` (list my weddin
 | weddingId | ObjectId → weddings | Required |
 | email | String | Lowercased invitee email |
 | name | String | Invitee's name, shown in the members list while pending |
-| role | `member` | Always `member`. (The planned partner invite, which adds the second owner, will be its own flow.) |
+| role | `member` | Always `member` |
 | tokenHash | String | Unique |
 | status | `pending` \| `accepted` \| `revoked` | |
 | sentAt | Date | Last time the link was (re)sent |

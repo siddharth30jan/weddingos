@@ -92,7 +92,6 @@ Every invite is for the `member` role; an invite can never grant owner access (P
 | GET | `/invites/{token}` | Public | Preview `{ couple, invitedBy, email, name, role, startDate, endDate, city, expiresOn }`. 410 `invite_gone` for wrong, used, withdrawn or expired links. 60 per 10 minutes per IP |
 | POST | `/invites/{token}/accept` | Signed in | Join as a member. Must be signed in with the invited email: 403 `wrong_account`. 410 `invite_gone`. Repeating it returns 200 while still a member. Sets the active-wedding cookie |
 
-Planned, not built: `POST W/invites/partner` (owner) to add the other partner as the second owner while the wedding has one.
 
 ## 4. Events and live streams
 

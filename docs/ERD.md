@@ -120,7 +120,7 @@ Sign-in, sign-up and reset requests are rate limited per IP and per email (for e
 
 ### 4.5 Workspace invites
 
-A member invite stores the invitee's name, email, role (always `member`, except the couple's partner) and a hashed token, and emails a `/join/[token]` link valid for 7 days. Opening it routes to sign up or sign in (the invited email is pre-filled); once signed in with the invited email, the invite is accepted and a member WorkspaceMember record is created. A different account is refused. Resending issues a new link and the old one stops working.
+A member invite stores the invitee's name, email, role (always `member`) and a hashed token, and emails a `/join/[token]` link valid for 7 days. Opening it routes to sign up or sign in (the invited email is pre-filled); once signed in with the invited email, the invite is accepted and a member WorkspaceMember record is created. A different account is refused. Resending issues a new link and the old one stops working.
 
 ## 5. Authorization and workspace isolation
 

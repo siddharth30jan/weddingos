@@ -45,8 +45,6 @@ export const membersCopy = {
       strong: "Joins as a member.",
       body: "Members can't see the budget or delete anything, and can never be made admins.",
     },
-    /** Shown while the wedding has one admin, so the couple doesn't invite their partner as a member. */
-    partnerNote: "Inviting your partner? Wait for the partner invite (coming soon): invites here can't be made admins later.",
     submit: "Send invite",
     submitting: "Sending invite…",
     cancel: "Cancel",
