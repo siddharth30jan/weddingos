@@ -33,7 +33,7 @@ export function OverviewPlaceholder({
             {link.label}
           </Link>
         </section>
-        {children && <div className="min-w-0 flex-[2_1_300px]">{children}</div>}
+        {children && <div className="grid min-w-0 flex-[2_1_300px] items-start gap-4 xl:grid-cols-2">{children}</div>}
       </div>
     </>
   );

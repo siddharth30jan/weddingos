@@ -130,11 +130,13 @@ Event writes (create, edit, delete) share a budget of 200 a day per wedding (429
 
 | Method | Path | Permission | Purpose |
 | --- | --- | --- | --- |
-| GET | `W/tasks` | tasks.view | List. Filters: `status`, `assigneeId`, `eventId`, `priority`, `overdue=true`, `mine=true` |
-| POST | `W/tasks` | tasks.create | Create. Body: `{ title, description, eventId, assigneeId, priority, deadline }`; assigning needs tasks.assign and emails the assignee |
+| GET | `W/tasks` | tasks.view | The whole board: `{ tasks, summary: { total, done, overdue, byStatus }, options: { events, people } }`, without history. At most 500 tasks, so no paging; the board filters (event, assignee, mine, overdue) are applied in the browser |
+| POST | `W/tasks` | tasks.create | Body: `{ title, description?, eventId?, assigneeId?, priority?, status?, deadline? }` (`deadline` is a day, `"2027-02-20"`; a past day or one more than 5 years ahead is refused). Setting `assigneeId` needs tasks.assign (403 `assign_forbidden`) and emails the assignee, unless it's you. 201 `{ task, emailSent? }` · 409 `too_many_tasks` · 422 |
 | GET | `W/tasks/{taskId}` | tasks.view | One task with its history |
-| PATCH | `W/tasks/{taskId}` | tasks.edit, or the assignee for `status` only | Update fields; changing `assigneeId` needs tasks.assign and emails the new assignee |
-| DELETE | `W/tasks/{taskId}` | tasks.delete | Delete |
+| PATCH | `W/tasks/{taskId}` | tasks.edit | Body: `version` (required, from the last read) plus any field; `null` clears `eventId`, `assigneeId` or `deadline`. Changing `assigneeId` needs tasks.assign (403 `assign_forbidden`) and emails the new assignee. 409 `edited_elsewhere` if the task changed since `version`; a body that changes nothing returns the task unchanged |
+| DELETE | `W/tasks/{taskId}` | tasks.delete | Delete (204) |
+
+A task in responses: `{ id, title, description, status, priority, deadline, event: { id, name } | null, assignee: { id, name } | null, version, display: { due: "2 days overdue", dueTone, overdue }, history?: [{ id, text: "Priya moved it to In progress", when: "3 Dec, 4:15 PM" }] }`. Overdue means the deadline is before today in the wedding's time zone and the task isn't Completed. Task writes share a budget of 500 a day per wedding; assignment emails, 50 a day (past that the task is still assigned and `emailSent` is false).
 
 ## 6. Households, guests, invitations and reminders
 

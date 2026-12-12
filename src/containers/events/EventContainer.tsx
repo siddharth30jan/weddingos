@@ -4,19 +4,22 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { SCHEDULE_MAX, SCHEDULE_TITLE_MAX } from "@/lib/eventRules";
 import { can, type Role } from "@/lib/permissions";
-import { eventRoute, eventsWithNotice, routes } from "@/lib/routes";
+import { eventRoute, eventsWithNotice, newTaskRoute, routes, taskRoute } from "@/lib/routes";
+import type { EventTasksProps } from "@/presentation/tasks/types";
+import { tasksCopy } from "../tasks/tasksContent";
 import { EventView } from "@/presentation/events/EventView";
 import type { EventViewProps, Notice } from "@/presentation/events/types";
 import { ApiError, NetworkError } from "@/services/api/errors";
 import { eventsService, type WeddingEvent } from "@/services/events";
+import { tasksService, type Task } from "@/services/tasks";
 import { useFocusRequest } from "../auth/hooks";
 import { usePageTitle } from "../auth/usePageTitle";
 import { eventsCopy as c } from "./eventsContent";
 import { useEventForm, valuesOf } from "./useEventForm";
 import { validateSchedule, type EventValues, type ScheduleDraftRow } from "./validation";
 
-type Tab = "overview" | "schedule";
-const LATER_TABS = ["tasks", "vendors", "guests", "budget", "live"] as const;
+type Tab = "overview" | "schedule" | "tasks";
+const LATER_TABS = ["vendors", "guests", "budget", "live"] as const;
 
 // Schedule rows get stable keys, so React keeps focus in the right input while rows are added or
 // removed. Saved rows use their id (the same on the server and in the browser); new rows a counter.
@@ -39,11 +42,13 @@ export function EventContainer({
   role,
   tab: initialTab,
   initial,
+  initialTasks,
 }: {
   weddingId: string;
   role: Role;
   tab: Tab;
   initial: WeddingEvent;
+  initialTasks: { tasks: Task[] };
 }) {
   const router = useRouter();
   const [event, setEvent] = useState(initial);
@@ -84,6 +89,82 @@ export function EventContainer({
 
   const canEdit = can(role, "events", "edit");
   const canDelete = can(role, "events", "delete");
+  const canEditTasks = can(role, "tasks", "edit");
+  const canAddTasks = can(role, "tasks", "create");
+
+  // The event's tasks (Tasks tab and the overview card). Ticking one marks it done.
+  const [tasks, setTasks] = useState(initialTasks.tasks);
+  const [taskSeed, setTaskSeed] = useState(initialTasks);
+  const [togglingTask, setTogglingTask] = useState<string | null>(null);
+  const [taskProblem, setTaskProblem] = useState<string>();
+  if (initialTasks !== taskSeed) {
+    setTaskSeed(initialTasks);
+    setTasks(initialTasks.tasks);
+  }
+
+  async function toggleTask(id: string, done: boolean) {
+    const task = tasks.find((x) => x.id === id);
+    if (!task || togglingTask) return;
+    setTogglingTask(id);
+    setTaskProblem(undefined);
+    const status = done ? "completed" : "pending";
+    // Show the tick at once; put it back if the save fails.
+    setTasks((ts) => ts.map((x) => (x.id === id ? { ...x, status } : x)));
+    const undo = () => setTasks((ts) => ts.map((x) => (x.id === id ? task : x)));
+    try {
+      let saved: Task;
+      try {
+        saved = (await tasksService.update(weddingId, id, { status, version: task.version })).task;
+      } catch (err) {
+        if (!(err instanceof ApiError && err.code === "edited_elsewhere")) throw err;
+        const { task: fresh } = await tasksService.get(weddingId, id);
+        if (fresh.status !== task.status) {
+          // They changed the status itself (to Delayed, say): show theirs, don't overwrite it.
+          setTasks((ts) => ts.map((x) => (x.id === id ? fresh : x)));
+          setTaskProblem(tasksCopy.event.changed);
+          return;
+        }
+        // Only another part changed; ticking it is still what was meant.
+        saved = (await tasksService.update(weddingId, id, { status, version: fresh.version })).task;
+      }
+      setTasks((ts) => ts.map((x) => (x.id === id ? saved : x)));
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 404) {
+        setTasks((ts) => ts.filter((x) => x.id !== id));
+        setTaskProblem(tasksCopy.errors.gone);
+      } else if (err instanceof ApiError && err.status === 401) {
+        router.replace(routes.signIn);
+      } else {
+        undo();
+        setTaskProblem(err instanceof NetworkError ? tasksCopy.errors.offline : tasksCopy.errors.server);
+      }
+    } finally {
+      setTogglingTask(null);
+    }
+  }
+
+  const doneCount = tasks.filter((x) => x.status === "completed").length;
+  const tc = tasksCopy.event;
+  const eventTasks: EventTasksProps = {
+    title: tc.title,
+    summary: tc.summary(tasks.length - doneCount, doneCount),
+    rows: tasks.map((x) => ({
+      id: x.id,
+      title: x.title,
+      href: taskRoute(x.id),
+      meta: [x.assignee?.name.split(/\s+/)[0], x.display.due].filter(Boolean).join(" · "),
+      dueTone: x.display.dueTone,
+      done: x.status === "completed",
+    })),
+    toggleLabel: tc.toggle,
+    canToggle: canEditTasks,
+    busy: togglingTask,
+    problem: taskProblem,
+    empty: tc.empty,
+    add: canAddTasks ? { href: newTaskRoute(event.id), label: tc.add } : undefined,
+    all: { href: routes.tasks, label: tc.all },
+    onToggle: toggleTask,
+  };
 
   /** Shows a newer copy of the event; a clean schedule draft follows it. */
   function adopt(fresh: WeddingEvent, scheduleIsClean = !dirty) {
@@ -112,7 +193,7 @@ export function EventContainer({
   function selectTab(next: Tab) {
     setTab(next);
     // Change the address without a server round trip, so drafts survive switching tabs.
-    window.history.replaceState(null, "", eventRoute(event.id, next === "schedule" ? "schedule" : undefined));
+    window.history.replaceState(null, "", eventRoute(event.id, next === "overview" ? undefined : next));
   }
 
   const form = useEventForm({
@@ -278,6 +359,8 @@ export function EventContainer({
     name: event.name,
     meta: [event.display.day, event.display.timeRange, event.venue.name].filter(Boolean).join(" · "),
     edit: canEdit ? { label: c.event.edit, onOpen: openEdit } : undefined,
+    addTask: canAddTasks ? { href: newTaskRoute(event.id), label: `+ ${tc.add}` } : undefined,
+    tasks: eventTasks,
     form: editing
       ? {
           title: c.form.editTitle(event.name),
@@ -316,6 +399,7 @@ export function EventContainer({
       items: [
         { key: "overview", label: t.overview, href: eventRoute(event.id), current: tab === "overview", onSelect: () => selectTab("overview") },
         { key: "schedule", label: t.schedule, href: eventRoute(event.id, "schedule"), current: tab === "schedule", onSelect: () => selectTab("schedule") },
+        { key: "tasks", label: t.tasks, href: eventRoute(event.id, "tasks"), current: tab === "tasks", onSelect: () => selectTab("tasks") },
         ...LATER_TABS.map((key) => ({ key, label: t[key], current: false })),
       ],
     },

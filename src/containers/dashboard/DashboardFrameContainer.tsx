@@ -42,7 +42,7 @@ export async function loadDashboard(): Promise<DashboardContext> {
 const SECTIONS: { key: NavIconName; label: string; href?: string }[] = [
   { key: "overview", label: "Overview", href: routes.dashboard },
   { key: "events", label: "Events", href: routes.events },
-  { key: "tasks", label: "Tasks" },
+  { key: "tasks", label: "Tasks", href: routes.tasks },
   { key: "guests", label: "Guests & invitations" },
   { key: "budget", label: "Budget" },
   { key: "vendors", label: "Vendors" },

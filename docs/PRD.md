@@ -116,7 +116,7 @@ What a member can do:
 | --- | --- | --- |
 | Overview and timeline | View | |
 | Events | View, create, edit | Delete (and the cancellation emails it sends) |
-| Tasks | View, create, edit, update the status of tasks assigned to them | Delete, assign and reassign |
+| Tasks | View, create and edit any task, including its status | Delete, assign and reassign |
 | Guests and Invitations | View, add and edit households, send via WhatsApp | Delete households, design and publish the invitation, send reminders, export CSV |
 | Budget | Nothing (section hidden) | Everything |
 | Vendors | View, add, edit, shortlist | Delete, record payments |

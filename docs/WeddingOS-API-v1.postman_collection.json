@@ -1009,7 +1009,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/weddings/{{weddingId}}/tasks?status=pending&overdue=true",
+              "raw": "{{baseUrl}}/api/v1/weddings/{{weddingId}}/tasks",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1019,16 +1019,6 @@
                 "weddings",
                 "{{weddingId}}",
                 "tasks"
-              ],
-              "query": [
-                {
-                  "key": "status",
-                  "value": "pending"
-                },
-                {
-                  "key": "overdue",
-                  "value": "true"
-                }
               ]
             }
           }
@@ -1058,7 +1048,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Book DJ for Sangeet\",\n  \"description\": \"Shortlist 3 DJs\",\n  \"eventId\": \"{{eventId}}\",\n  \"assigneeId\": \"{{userId}}\",\n  \"priority\": \"high\",\n  \"deadline\": \"2026-12-20T12:30:00Z\"\n}",
+              "raw": "{\n  \"title\": \"Confirm mehendi artist\",\n  \"description\": \"Call before noon\",\n  \"eventId\": \"{{eventId}}\",\n  \"priority\": \"high\",\n  \"deadline\": \"2027-02-10\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1072,8 +1062,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const j = pm.response.json();",
-                  "try { const v = j.data.id; if (v) pm.collectionVariables.set(\"taskId\", v); } catch (e) {}"
+                  "const t = pm.response.json().data?.task;",
+                  "if (t) { pm.collectionVariables.set(\"taskId\", t.id); pm.collectionVariables.set(\"taskVersion\", t.version); }"
                 ]
               }
             }
@@ -1098,7 +1088,19 @@
                 "{{taskId}}"
               ]
             }
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const t = pm.response.json().data?.task;",
+                  "if (t) { pm.collectionVariables.set(\"taskId\", t.id); pm.collectionVariables.set(\"taskVersion\", t.version); }"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Update task status",
@@ -1126,14 +1128,26 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"status\": \"in_progress\"\n}",
+              "raw": "{\n  \"version\": \"{{taskVersion}}\",\n  \"status\": \"in_progress\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             }
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const t = pm.response.json().data?.task;",
+                  "if (t) { pm.collectionVariables.set(\"taskId\", t.id); pm.collectionVariables.set(\"taskVersion\", t.version); }"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Delete task",
@@ -3438,6 +3452,10 @@
     },
     {
       "key": "eventVersion",
+      "value": ""
+    },
+    {
+      "key": "taskVersion",
       "value": ""
     }
   ]

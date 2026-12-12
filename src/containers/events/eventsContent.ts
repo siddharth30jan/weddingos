@@ -99,7 +99,7 @@ export const eventsCopy = {
     details: { title: "Details", when: "When", where: "Where", address: "Address", about: "About", notSet: "Not set yet" },
     later: {
       title: "Coming to this page",
-      body: "Guests attending, tasks, vendors, the budget and the live stream for this event will show here as those sections are built.",
+      body: "Guests attending, vendors, the budget and the live stream for this event will show here as those sections are built.",
     },
     notFound: {
       title: "This event isn't here",

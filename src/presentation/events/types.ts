@@ -141,6 +141,10 @@ export interface EventViewProps {
   /** "Saturday, 13 February · 7:00 PM – midnight · Main lawn, Umaid Bhawan". */
   meta: string;
   edit?: { label: string; onOpen: () => void };
+  /** "+ Add task": opens a new task for this event on the Tasks page. */
+  addTask?: NavLink;
+  /** The event's tasks: the Tasks tab, and a card on Overview. */
+  tasks: import("../tasks/types").EventTasksProps;
   form?: EventFormProps;
   notice?: Notice;
   editFocusKey?: number;
@@ -150,7 +154,7 @@ export interface EventViewProps {
     items: { key: string; label: string; href?: string; current: boolean; onSelect?: () => void }[];
     soonLabel: string;
   };
-  tab: "overview" | "schedule";
+  tab: "overview" | "schedule" | "tasks";
   overview: {
     schedule: {
       title: string;

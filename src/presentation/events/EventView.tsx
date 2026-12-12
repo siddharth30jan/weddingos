@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRef, type MouseEvent } from "react";
 import { useFocusOnce } from "../shared/useFocusOnce";
+import { EventTasks } from "../tasks/EventTasks";
 import { EventFormPanel } from "./EventFormPanel";
 import { NoticeBanner } from "./NoticeBanner";
 import { ScheduleEditor } from "./ScheduleEditor";
@@ -57,6 +58,7 @@ export function EventView(p: EventViewProps) {
             <h1 className="m-0 break-words font-serif text-[clamp(2.4rem,6vw,3rem)] font-medium leading-[1.05]">{p.name}</h1>
             <p className="m-0 mt-1.5 text-blush-text">{p.meta}</p>
           </div>
+          <div className="relative flex flex-wrap gap-2.5">
           {p.edit && (
             <button
               ref={editButton}
@@ -67,6 +69,15 @@ export function EventView(p: EventViewProps) {
               {p.edit.label}
             </button>
           )}
+          {p.addTask && (
+            <Link
+              href={p.addTask.href}
+              className="inline-flex h-[42px] items-center rounded-full bg-olive px-4 text-sm font-semibold text-white no-underline hover:bg-olive-deep hover:text-white"
+            >
+              {p.addTask.label}
+            </Link>
+          )}
+          </div>
         </header>
       )}
 
@@ -102,6 +113,8 @@ export function EventView(p: EventViewProps) {
 
       {p.tab === "schedule" ? (
         <ScheduleEditor {...p.schedule} />
+      ) : p.tab === "tasks" ? (
+        <EventTasks {...p.tasks} />
       ) : (
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,320px),1fr))] gap-4">
           <section className={card}>
@@ -137,6 +150,9 @@ export function EventView(p: EventViewProps) {
               ))}
             </dl>
           </section>
+
+          {/* "+ Add task" is in the header already. */}
+          <EventTasks {...p.tasks} add={undefined} />
 
           <section className={`${card} border-dashed border-line-strong bg-transparent`}>
             <h2 className={cardTitle}>{p.overview.later.title}</h2>

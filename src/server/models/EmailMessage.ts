@@ -22,6 +22,8 @@ const emailMessageSchema = new Schema(
     to: { type: String, required: true },
     subject: { type: String },
     userId: { type: Schema.Types.ObjectId, ref: "User" },
+    // Database design 7: what the email is about.
+    taskId: { type: Schema.Types.ObjectId, ref: "Task" },
     status: {
       type: String,
       enum: ["queued", "sent", "delivered", "delayed", "bounced", "complained", "failed"],

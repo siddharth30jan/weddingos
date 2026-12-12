@@ -160,16 +160,16 @@ Indexes: `{ weddingId: 1, startAt: 1 }` (master timeline).
 | weddingId | ObjectId → weddings | Required |
 | eventId | ObjectId → events | Optional |
 | title | String | Required, up to 200 chars |
-| description | String | Up to 5,000 chars |
-| assigneeId | ObjectId → users | Optional; must be a member of the wedding |
+| description | String | Up to 2,000 chars |
+| assigneeId | ObjectId → users | Optional; must be a member of the wedding. Cleared when that person leaves or is removed |
 | priority | `low` \| `medium` \| `high` \| `urgent` | Default `medium` |
 | status | `pending` \| `in_progress` \| `completed` \| `delayed` | Default `pending` |
-| deadline | Date | Optional |
-| completedAt | Date | Set when status becomes completed |
+| deadline | Date | Optional; a calendar day stored at 00:00 UTC |
+| completedAt | Date | Set when status becomes completed, cleared when it leaves |
 | createdBy, updatedBy | ObjectId → users | |
-| history | [{ at, by, field, from, to }] | Embedded record of status and assignee changes; keeps the latest 100 |
+| history | [{ at, by, byName, field, from, to }] | Embedded record of creation (`field: created`), status and assignee changes; keeps the latest 100 |
 
-Overdue is computed at read time: `deadline < now` and status not `completed`.
+Overdue is computed at read time: the deadline day is before today in the wedding's time zone, and status is not `completed`. A wedding has at most 500 tasks. Deleting an event unsets `eventId` on its tasks in the same transaction.
 
 Indexes: `{ weddingId: 1, status: 1, deadline: 1 }` · `{ weddingId: 1, assigneeId: 1, status: 1 }` · `{ weddingId: 1, eventId: 1 }`.
 

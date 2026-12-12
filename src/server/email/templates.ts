@@ -41,3 +41,34 @@ export function memberInviteEmail({
 </div>`;
   return { subject, text, html };
 }
+
+export function taskAssignedEmail({
+  assigneeName,
+  actorName,
+  couple,
+  title,
+  due,
+  link,
+}: {
+  assigneeName: string;
+  actorName: string;
+  couple: string;
+  title: string;
+  /** "20 February", or null without a deadline. */
+  due: string | null;
+  link: string;
+}) {
+  // A title can hold line breaks (the API allows them); a subject can't.
+  const subject = `${actorName} assigned you a task: ${title.replace(/\s+/g, " ").slice(0, 120)}`;
+  const dueLine = due ? `It's due on ${due}.` : "It has no deadline yet.";
+  const text = `Hi ${assigneeName},\n\n${actorName} assigned you a task for ${couple}'s wedding:\n\n${title}\n\n${dueLine} Open it here:\n${link}\n\nWeddingOS`;
+  const html = `<div style="font-family:Inter,Arial,sans-serif;color:#2B2A24;max-width:480px">
+<p>Hi ${escape(assigneeName)},</p>
+<p>${escape(actorName)} assigned you a task for <strong>${escape(couple)}</strong>'s wedding:</p>
+<p style="font-size:18px;font-weight:600;margin:16px 0">${escape(title)}</p>
+<p style="color:#4A473C;font-size:14px">${escape(dueLine)}</p>
+<p><a href="${escape(link)}" style="display:inline-block;background:#4E5B30;color:#fff;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:600">Open the task</a></p>
+<p style="color:#4A473C;font-size:14px">WeddingOS</p>
+</div>`;
+  return { subject, text, html };
+}

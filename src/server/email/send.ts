@@ -2,13 +2,14 @@ import "server-only";
 import { EmailMessage } from "../models/EmailMessage";
 
 interface SendInput {
-  type: "password_reset" | "member_invite";
+  type: "password_reset" | "member_invite" | "task_assigned";
   to: string;
   subject: string;
   html: string;
   text: string;
   userId?: import("mongoose").Types.ObjectId;
   weddingId?: import("mongoose").Types.ObjectId;
+  taskId?: import("mongoose").Types.ObjectId;
   idempotencyKey?: string;
 }
 
@@ -25,6 +26,7 @@ export async function sendEmail(input: SendInput): Promise<{ sent: boolean }> {
     subject: input.subject,
     userId: input.userId,
     weddingId: input.weddingId,
+    taskId: input.taskId,
     status: "queued",
     statusHistory: [{ status: "queued", at: new Date() }],
   });

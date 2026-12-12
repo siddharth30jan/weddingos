@@ -1,11 +1,13 @@
 import "server-only";
-import mongoose, { isValidObjectId, type ClientSession, type Types } from "mongoose";
+import { isValidObjectId, type ClientSession, type Types } from "mongoose";
+import { inTransaction } from "../db/transaction";
 import { MAX_EVENTS, sortSchedule } from "@/lib/eventRules";
 import { MAX_YEARS_AHEAD, addYears } from "@/lib/weddingRules";
 import type { PublicUser } from "../auth/session";
 import { connectDb } from "../db/connect";
 import { ActivityLog } from "../models/ActivityLog";
 import { WeddingEvent, type EventDoc } from "../models/Event";
+import { Task } from "../models/Task";
 import { Wedding } from "../models/Wedding";
 import { todayIn } from "../weddings/dates";
 import type { CreateEventInput, UpdateEventInput } from "./schemas";
@@ -113,23 +115,6 @@ async function log(
     ],
     { session },
   );
-}
-
-/**
- * Runs `work` in a transaction, so each change and its activity entry are saved together
- * (Database design 12.2 #5). `work` may run more than once if MongoDB retries it.
- */
-async function inTransaction<T>(work: (session: ClientSession) => Promise<T>): Promise<T> {
-  const session = await mongoose.startSession();
-  try {
-    let result: T | undefined;
-    await session.withTransaction(async () => {
-      result = await work(session);
-    });
-    return result as T;
-  } finally {
-    await session.endSession();
-  }
 }
 
 export type CreateResult =
@@ -255,7 +240,7 @@ export async function updateEvent(
     const doc = (await WeddingEvent.findOneAndUpdate(
       { _id: current._id, weddingId: wedding._id, updatedAt: current.updatedAt },
       { $set: set },
-      { new: true, runValidators: true, session },
+      { returnDocument: "after", runValidators: true, session },
     ).lean()) as EventDoc | null;
     if (!doc) {
       const exists = await WeddingEvent.exists({ _id: current._id, weddingId: wedding._id }).session(session);
@@ -275,9 +260,9 @@ export async function deleteEvent(wedding: WeddingRef, user: PublicUser, eventId
     const doc = (await WeddingEvent.findOneAndDelete({ _id: eventId, weddingId: wedding._id }, { session }).lean()) as EventDoc | null;
     if (!doc) return false;
     await Wedding.updateOne({ _id: wedding._id, eventCount: { $gt: 0 } }, { $inc: { eventCount: -1 } }, { session });
-    // Nothing links to events yet. With Guests, Tasks, Budget, Vendors, the gallery and live
-    // streams, this also unlinks them, and "event cancelled" emails go out after the commit
-    // (Database design 12.2 #4).
+    // Its tasks stay, without an event. With Guests, Budget, Vendors and the gallery this also
+    // unlinks those, and "event cancelled" emails go out after the commit (Database design 12.2 #4).
+    await Task.updateMany({ weddingId: wedding._id, eventId: doc._id }, { $unset: { eventId: 1 } }, { session });
     await log(session, wedding._id, user, "deleted", doc, `${user.name} deleted ${doc.name}`);
     return true;
   });

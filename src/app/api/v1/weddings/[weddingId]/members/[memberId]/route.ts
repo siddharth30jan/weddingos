@@ -4,6 +4,7 @@ import { requireWeddingAccess } from "@/server/weddings/access";
 import { WorkspaceMember } from "@/server/models/WorkspaceMember";
 import { ActivityLog } from "@/server/models/ActivityLog";
 import { User } from "@/server/models/User";
+import { unassignFromWedding } from "@/server/tasks/unassign";
 import { crossSiteBlocked, fail, noContent, serverError } from "@/server/http/respond";
 
 type Ctx = { params: Promise<{ weddingId: string; memberId: string }> };
@@ -25,6 +26,7 @@ export async function DELETE(request: NextRequest, { params }: Ctx) {
 
     const removed = await WorkspaceMember.deleteOne({ _id: target._id, role: "member" });
     if (removed.deletedCount === 1) {
+      await unassignFromWedding(access.wedding._id, target.userId);
       const person = await User.findById(target.userId, { name: 1 }).lean();
       await ActivityLog.create({
         weddingId: access.wedding._id,

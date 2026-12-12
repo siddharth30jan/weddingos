@@ -10,14 +10,20 @@ export const routes = {
   members: "/dashboard/members",
   events: "/dashboard/events",
   timeline: "/dashboard/events?view=timeline",
+  tasks: "/dashboard/tasks",
 } as const;
+
+/** The Tasks page with a task open, or a new task for an event. */
+export const taskRoute = (taskId: string) => `/dashboard/tasks?${new URLSearchParams({ task: taskId }).toString()}`;
+export const newTaskRoute = (eventId?: string) =>
+  `/dashboard/tasks?${new URLSearchParams(eventId ? { new: "1", event: eventId } : { new: "1" }).toString()}`;
 
 /** The events list with a one-off message: "Sangeet was deleted", or someone else deleted it. */
 export const eventsWithNotice = (kind: "deleted" | "gone", name: string) =>
   `/dashboard/events?${new URLSearchParams({ notice: kind, name }).toString()}`;
 
 /** One event's page; `tab` opens a section other than Overview. */
-export const eventRoute = (eventId: string, tab?: "schedule") =>
+export const eventRoute = (eventId: string, tab?: "schedule" | "tasks") =>
   `/dashboard/events/${encodeURIComponent(eventId)}${tab ? `?tab=${tab}` : ""}`;
 
 /** The page a member-invite email links to. */

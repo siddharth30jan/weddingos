@@ -4,6 +4,7 @@ import { WorkspaceMember } from "@/server/models/WorkspaceMember";
 import { ActivityLog } from "@/server/models/ActivityLog";
 import { crossSiteBlocked, fail, noContent, serverError } from "@/server/http/respond";
 import { can } from "@/lib/permissions";
+import { unassignFromWedding } from "@/server/tasks/unassign";
 
 type Ctx = { params: Promise<{ weddingId: string }> };
 
@@ -22,6 +23,7 @@ export async function POST(request: NextRequest, { params }: Ctx) {
 
     const left = await WorkspaceMember.deleteOne({ _id: access.membershipId, role: "member" });
     if (left.deletedCount === 1) {
+      await unassignFromWedding(access.wedding._id, access.user.id);
       await ActivityLog.create({
         weddingId: access.wedding._id,
         actor: { kind: "user", userId: access.user.id, name: access.user.name },
