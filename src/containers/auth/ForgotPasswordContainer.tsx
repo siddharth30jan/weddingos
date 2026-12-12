@@ -5,6 +5,7 @@ import { AuthShell } from "@/presentation/auth/AuthShell";
 import { AuthFormView } from "@/presentation/auth/AuthFormView";
 import { StatusView } from "@/presentation/auth/StatusView";
 import type { AlertMessage, RichText } from "@/presentation/auth/types";
+import { withNext } from "@/lib/routes";
 import { authService } from "@/services/auth";
 import { copy, shells } from "./authContent";
 import { fieldErrorsFrom, generalAlert, problemFor, rateLimitSeconds, type GeneralProblem } from "./errors";
@@ -14,7 +15,8 @@ import { validateEmail } from "./validation";
 
 type Field = "email";
 
-export function ForgotPasswordContainer() {
+/** `next` (a join link, checked by the page) rides along in the emailed reset link and back links. */
+export function ForgotPasswordContainer({ next = null }: { next?: string | null }) {
   const form = useAuthForm<Field, RichText>({ email: "" });
   const [submitting, setSubmitting] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -40,7 +42,7 @@ export function ForgotPasswordContainer() {
       // The API answers the same way whether or not the account exists (PRD 3.4).
       const key = attempt.current?.email === email ? attempt.current.key : crypto.randomUUID();
       attempt.current = { email, key };
-      await authService.requestPasswordReset({ email }, { idempotencyKey: key });
+      await authService.requestPasswordReset(next ? { email, next } : { email }, { idempotencyKey: key });
       attempt.current = null;
       setSentTo(email);
     } catch (err) {
@@ -80,7 +82,7 @@ export function ForgotPasswordContainer() {
           tone="success"
           title={c.sent.title}
           paragraphs={[c.sent.body(sentTo), c.sent.expiry]}
-          action={{ link: c.sent.back, variant: "secondary" }}
+          action={{ link: { ...c.sent.back, href: withNext(c.sent.back.href, next) }, variant: "secondary" }}
           focusHeading
           footnote={{
             centered: false,
@@ -89,7 +91,7 @@ export function ForgotPasswordContainer() {
         />
       ) : (
         <AuthFormView
-          backLink={c.back}
+          backLink={{ ...c.back, href: withNext(c.back.href, next) }}
           title={c.title}
           subtitle={c.subtitle}
           alert={alert}

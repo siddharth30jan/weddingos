@@ -5,6 +5,7 @@ import { AuthShell } from "@/presentation/auth/AuthShell";
 import { AuthFormView } from "@/presentation/auth/AuthFormView";
 import { StatusView } from "@/presentation/auth/StatusView";
 import type { AlertMessage, RichText } from "@/presentation/auth/types";
+import { withNext } from "@/lib/routes";
 import { authService } from "@/services/auth";
 import { ApiError } from "@/services/api/errors";
 import { copy, revealLabels, shells } from "./authContent";
@@ -17,8 +18,11 @@ type Field = "password" | "confirm";
 const ORDER: Field[] = ["password", "confirm"];
 type Screen = "form" | "expired" | "done";
 
-/** `token` comes from the emailed link (`/reset-password?token=...`); without one the link is treated as expired. */
-export function ResetPasswordContainer({ token }: { token: string | null }) {
+/**
+ * `token` comes from the emailed link (`/reset-password?token=...`); without one the link is treated
+ * as expired. `next` is set when the reset started from a member invite: afterwards, go back to it.
+ */
+export function ResetPasswordContainer({ token, next = null }: { token: string | null; next?: string | null }) {
   const form = useAuthForm<Field, RichText>({ password: "", confirm: "" });
   const [screen, setScreen] = useState<Screen>(token ? "form" : "expired");
   const [submitting, setSubmitting] = useState(false);
@@ -82,7 +86,7 @@ export function ResetPasswordContainer({ token }: { token: string | null }) {
           tone="warning"
           title={c.expired.title}
           paragraphs={[c.expired.body]}
-          action={{ link: c.expired.action, variant: "primary" }}
+          action={{ link: { ...c.expired.action, href: withNext(c.expired.action.href, next) }, variant: "primary" }}
           footnote={{ centered: true, text: c.expired.footnote }}
           focusHeading={Boolean(token)}
         />
@@ -93,7 +97,7 @@ export function ResetPasswordContainer({ token }: { token: string | null }) {
           tone="success"
           title={c.done.title}
           paragraphs={[c.done.body]}
-          action={{ link: c.done.action, variant: "primary" }}
+          action={{ link: next ? { href: next, label: c.done.backToInvite } : c.done.action, variant: "primary" }}
           focusHeading
         />
       )}

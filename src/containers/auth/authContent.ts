@@ -104,6 +104,7 @@ export const copy = {
       title: "Password updated",
       body: ["You're signed in. For your security, we've signed you out on every other device."] as RichText,
       action: { href: routes.dashboard, label: "Go to your dashboard" },
+      backToInvite: "Back to your invite",
     },
   },
 

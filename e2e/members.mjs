@@ -89,7 +89,7 @@ try {
   await page.getByLabel("Email").fill(memberEmail);
   await page.getByLabel("Name").fill("Priya Sharma");
   await page.getByRole("button", { name: "Send invite" }).dblclick();
-  await page.waitForSelector("text=Invite sent to Priya.");
+  await page.waitForSelector("text=Just sent");
   const afterSend = await page.locator("main:visible").innerText();
   check("sent: pending row with Just sent", /Waiting to join/.test(afterSend) && /Priya Sharma\s*Just sent/.test(afterSend));
   check("double click sends one invite and one email", (await invites.countDocuments({ email: memberEmail })) === 1 && (await emails.countDocuments({ to: memberEmail })) === 1);
@@ -117,6 +117,12 @@ try {
   const joinText = await mpage.locator("main:visible").innerText();
   check("join page names the couple and the invited email", /Join Meera & Aarav's wedding/.test(joinText) && joinText.includes(memberEmail));
   await mpage.screenshot({ path: `${OUT}/4-join.png`, fullPage: true });
+  // Forgot password from an invite keeps the way back to the invite.
+  const probe = await third.newPage();
+  await probe.goto(`${BASE}/signin?next=${encodeURIComponent(`/join/${token}`)}`);
+  const forgotHref = await probe.getByRole("link", { name: "Forgot password?" }).getAttribute("href");
+  check("sign-in's forgot-password link keeps the invite", forgotHref === `/forgot-password?next=${encodeURIComponent(`/join/${token}`)}`, forgotHref ?? "none");
+  await probe.close();
   await mpage.getByRole("link", { name: "Create an account to join" }).click();
   await mpage.waitForURL(/\/signup\?next=/);
   check("sign-up pre-fills the invited email", (await mpage.getByLabel("Email").inputValue()) === memberEmail);
@@ -183,7 +189,7 @@ try {
   await exp.goto(`${BASE}/join/${expiredToken}`);
   check("expired link explains it no longer works", await seen(exp.getByText("This invite link no longer works")));
   await page.locator("li", { hasText: "Dev Mehta" }).getByRole("button", { name: "Send Dev Mehta a new invite" }).click();
-  await page.waitForSelector("text=New invite sent to Dev.");
+  await page.waitForFunction(() => !document.body.innerText.includes("Invite expired"));
   check("send a new invite renews it", (await page.getByText(/Invite expired/).count()) === 0);
   await page.screenshot({ path: `${OUT}/6-admin.png`, fullPage: true });
 

@@ -110,7 +110,7 @@ export function SignInContainer({ next = null, email = "" }: { next?: string | n
             ...copy.fields.password,
             value: values.password,
             error: errors.password,
-            labelAside: disabled ? undefined : c.forgotLink,
+            labelAside: disabled ? undefined : { ...c.forgotLink, href: withNext(c.forgotLink.href, next) },
             revealLabels,
             disabled,
           },

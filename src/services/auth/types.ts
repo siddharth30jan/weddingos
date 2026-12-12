@@ -17,7 +17,7 @@ export interface AuthService {
   signIn(input: { email: string; password: string }): Promise<User>;
   signUp(input: { name: string; email: string; password: string }): Promise<User>;
   /** `idempotencyKey`: reuse the same key when retrying the same request, so only one email goes out. */
-  requestPasswordReset(input: { email: string }, options: { idempotencyKey: string }): Promise<void>;
+  requestPasswordReset(input: { email: string; next?: string }, options: { idempotencyKey: string }): Promise<void>;
   resetPassword(input: { token: string; password: string }): Promise<void>;
   signOut(): Promise<void>;
 }

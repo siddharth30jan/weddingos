@@ -28,7 +28,11 @@ export const signInSchema = z.object({
   password: z.string({ error: "Enter your password" }).min(1, "Enter your password").max(200),
 });
 
-export const forgotPasswordSchema = z.object({ email });
+export const forgotPasswordSchema = z.object({
+  email,
+  /** Where to return after the reset (a join link only; anything else is dropped by the route). */
+  next: z.string().max(300).optional(),
+});
 
 export const resetPasswordSchema = z.object({
   // Any token string is accepted here; a wrong one is answered with 410 by the route.

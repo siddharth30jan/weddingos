@@ -8,6 +8,7 @@ import { clientIp, emailKey, hitAll } from "@/server/auth/rateLimit";
 import { sendEmail } from "@/server/email/send";
 import { passwordResetEmail } from "@/server/email/templates";
 import { appUrl } from "@/server/http/appUrl";
+import { safeNext } from "@/lib/routes";
 import { fail, noContent, parseJsonBody, serverError } from "@/server/http/respond";
 
 const RESET_TTL_MS = 60 * 60 * 1000; // PRD 3.4: one hour
@@ -24,6 +25,7 @@ export async function POST(request: Request) {
     const body = await parseJsonBody(request, forgotPasswordSchema);
     if (body.response) return body.response;
     const { email } = body.data;
+    const next = safeNext(body.data.next);
 
     await connectDb();
     const wait = await hitAll([
@@ -33,14 +35,14 @@ export async function POST(request: Request) {
     if (wait) return fail(429, "rate_limited", "Too many attempts", { headers: { "Retry-After": String(wait) } });
 
     const baseUrl = appUrl();
-    after(() => sendResetLink(email, baseUrl).catch((err) => console.error("[api] forgot-password (after)", err)));
+    after(() => sendResetLink(email, baseUrl, next).catch((err) => console.error("[api] forgot-password (after)", err)));
     return noContent(202);
   } catch (err) {
     return serverError(err, "forgot-password");
   }
 }
 
-async function sendResetLink(email: string, baseUrl: string) {
+async function sendResetLink(email: string, baseUrl: string, next: string | null) {
   const user = await User.findOne({ email });
   if (!user) return;
 
@@ -65,6 +67,7 @@ async function sendResetLink(email: string, baseUrl: string) {
     to: user.email,
     userId: user._id,
     idempotencyKey: `password-reset-${String(record._id)}`,
-    ...passwordResetEmail({ name: user.name, link: `${baseUrl}/reset-password?token=${encodeURIComponent(token)}` }),
+    ...passwordResetEmail({ name: user.name, link: `${baseUrl}/reset-password?token=${encodeURIComponent(token)}${next ? `&next=${encodeURIComponent(next)}` : ""}`,
+    }),
   });
 }

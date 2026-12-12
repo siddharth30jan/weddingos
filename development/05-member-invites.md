@@ -61,6 +61,10 @@ Status: in review
 
 Not changed: 6 (putting each write and its activity entry in one transaction; kept consistent with onboarding's pattern for later), 10b (a "you're already in" join screen), 12 (blank Suspense fallback before redirects, as in 04 #13), the `Idempotency-Key` header.
 
+## After going live (11 Dec)
+
+Found while testing on Vercel: someone who opens an invite, picks "I already have an account", then resets their password ended up on the dashboard and never joined. Now `?next=/join/…` travels from sign-in to forgot password, inside the emailed reset link, and to the reset page, whose final button reads "Back to your invite". Only join links are accepted for `next`.
+
 ## Known gaps
 
 - The couple shares one account in V1 (owner decision, 7 Dec). If the partner signs up separately, they get their own wedding; there is no way to link two accounts.
