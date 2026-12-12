@@ -8,7 +8,17 @@ export const routes = {
   onboarding: "/onboarding",
   dashboard: "/dashboard",
   members: "/dashboard/members",
+  events: "/dashboard/events",
+  timeline: "/dashboard/events?view=timeline",
 } as const;
+
+/** The events list with a one-off message: "Sangeet was deleted", or someone else deleted it. */
+export const eventsWithNotice = (kind: "deleted" | "gone", name: string) =>
+  `/dashboard/events?${new URLSearchParams({ notice: kind, name }).toString()}`;
+
+/** One event's page; `tab` opens a section other than Overview. */
+export const eventRoute = (eventId: string, tab?: "schedule") =>
+  `/dashboard/events/${encodeURIComponent(eventId)}${tab ? `?tab=${tab}` : ""}`;
 
 /** The page a member-invite email links to. */
 export const joinRoute = (token: string) => `/join/${encodeURIComponent(token)}`;

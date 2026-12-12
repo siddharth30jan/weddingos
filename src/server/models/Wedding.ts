@@ -33,6 +33,9 @@ const weddingSchema = new Schema(
       published: { type: Boolean, default: false },
     },
     rsvp: { deadline: Date },
+    // Kept in step with the events collection inside the same transaction, so the 30-event
+    // limit holds even when two people add an event at the same moment.
+    eventCount: { type: Number, min: 0, default: 0 },
     // V1: one account creates at most one wedding (PRD 3.9). Unique, so even two
     // simultaneous submits can't create two.
     createdBy: { type: Schema.Types.ObjectId, ref: "User", required: true, unique: true },

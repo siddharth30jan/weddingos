@@ -41,7 +41,7 @@ export async function loadDashboard(): Promise<DashboardContext> {
 /** Built sections link to their page; the rest show "Soon" until their feature ships. */
 const SECTIONS: { key: NavIconName; label: string; href?: string }[] = [
   { key: "overview", label: "Overview", href: routes.dashboard },
-  { key: "events", label: "Events" },
+  { key: "events", label: "Events", href: routes.events },
   { key: "tasks", label: "Tasks" },
   { key: "guests", label: "Guests & invitations" },
   { key: "budget", label: "Budget" },

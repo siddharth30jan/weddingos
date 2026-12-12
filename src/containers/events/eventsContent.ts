@@ -1,0 +1,137 @@
+/** Copy for the Events section, the event page and the overview card (PRD 5; design: "Events", "Event · Sangeet"). */
+import {
+  EVENT_ADDRESS_MAX,
+  EVENT_DESCRIPTION_MAX,
+  EVENT_NAME_MAX,
+  EVENT_PLACE_MAX,
+  MAX_EVENTS,
+  SCHEDULE_MAX,
+  SCHEDULE_TITLE_MAX,
+} from "@/lib/eventRules";
+
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+export const eventsCopy = {
+  title: "Events",
+  subtitle: (count: number, days: number, range: string) =>
+    count === 0 ? "Every function of your wedding, from Mehendi to the reception." : `${plural(count, "event")} over ${plural(days, "day")} · ${range}`,
+  views: { label: "View", list: "List", timeline: "Timeline" },
+  timelineLabel: "Timeline of every event",
+  newEvent: "New event",
+  limitNote: `You've reached ${MAX_EVENTS} events, the most a wedding can have. Delete one to add another.`,
+  open: "Open",
+  openAria: (name: string) => `Open ${name}`,
+  empty: {
+    title: "No events yet",
+    body: "Add each function of the wedding: Mehendi, Haldi, Sangeet, the ceremony and the reception. Everyone planning sees them here and on the overview.",
+    cta: "Add your first event",
+  },
+
+  form: {
+    newTitle: "Add an event",
+    newSubtitle: (zone: string) => `Everyone planning can see it. Times are in ${zone}. You can add the hour-by-hour schedule next.`,
+    editTitle: (name: string) => `Edit ${name}`,
+    zoneNote: (zone: string) => `Times are in ${zone}, the wedding's time zone.`,
+    close: "Close",
+    suggestions: "Popular choices",
+    fields: {
+      name: { label: "Event name", placeholder: "Sangeet" },
+      date: { label: "Date" },
+      startTime: { label: "Starts" },
+      endTime: { label: "Ends", hint: "Earlier than the start means it ends after midnight." },
+      place: { label: "Where", placeholder: "Main lawn", optional: "optional", hint: "The hall, lawn or room." },
+      address: { label: "Address", placeholder: "Umaid Bhawan Palace, Circuit House Road, Jodhpur", optional: "optional" },
+      description: { label: "Description", placeholder: "Family performances, DJ and dinner.", optional: "optional" },
+    },
+    add: "Add event",
+    adding: "Adding…",
+    save: "Save changes",
+    saving: "Saving…",
+    cancel: "Cancel",
+    remove: "Delete event",
+    removeQuestion: (name: string) => `Delete ${name}? This can't be undone.`,
+    removeConfirm: "Delete",
+    removing: "Deleting…",
+    keep: "Keep it",
+  },
+
+  errors: {
+    name: { missing: "Enter the event's name", long: `Use ${EVENT_NAME_MAX} characters or fewer` },
+    date: { missing: "Enter the date", invalid: "Enter a real date" },
+    startTime: { missing: "Enter the start time", invalid: "Enter a time like 7:00 PM" },
+    endTime: { missing: "Enter the end time", invalid: "Enter a time like 11:00 PM", same: "End time must be different from the start" },
+    place: { long: `Use ${EVENT_PLACE_MAX} characters or fewer` },
+    address: { long: `Use ${EVENT_ADDRESS_MAX} characters or fewer` },
+    description: { long: `Use ${EVENT_DESCRIPTION_MAX} characters or fewer` },
+    offline: "You're offline. Check your connection and try again.",
+    server: "Something went wrong on our side. Please try again.",
+    rateLimited: "Too many changes to events today. Try again tomorrow.",
+    tooMany: `A wedding can have up to ${MAX_EVENTS} events. Delete one to add another.`,
+    editedElsewhere: "Someone else just changed this event. We've loaded their version; make your change again.",
+    scheduleChanged: "Someone else just changed this schedule. We've loaded their version; add your rows again.",
+    noAccess: "You can't do that in this wedding any more. Reload the page.",
+  },
+
+  notices: {
+    added: (name: string, day: string) => ({ title: `${name} added`, body: `for ${day}.` }),
+    addSchedule: "Add its schedule",
+    saved: (name: string) => ({ title: "Saved.", body: `${name} is up to date.` }),
+    deleted: (name: string) => ({ title: `${name} deleted.`, body: "It's no longer on the timeline." }),
+    gone: (name: string) => ({ title: `${name} was deleted`, body: "by someone else planning, so it's no longer here." }),
+    dismiss: "Dismiss",
+  },
+
+  event: {
+    breadcrumb: "Events",
+    edit: "Edit event",
+    tabs: {
+      label: "Event sections",
+      overview: "Overview",
+      schedule: "Schedule",
+      tasks: "Tasks",
+      vendors: "Vendors",
+      guests: "Guests",
+      budget: "Budget",
+      live: "Live stream",
+      soon: "Soon",
+    },
+    scheduleCard: { title: "Schedule", edit: "Edit", empty: "No schedule yet.", emptyLink: "Plan the evening" },
+    details: { title: "Details", when: "When", where: "Where", address: "Address", about: "About", notSet: "Not set yet" },
+    later: {
+      title: "Coming to this page",
+      body: "Guests attending, tasks, vendors, the budget and the live stream for this event will show here as those sections are built.",
+    },
+    notFound: {
+      title: "This event isn't here",
+      body: "It may have been deleted, or the link is from another wedding.",
+      link: "Back to events",
+    },
+  },
+
+  schedule: {
+    title: "Schedule",
+    lead: (zone: string) => `The hour-by-hour plan, in ${zone}. Rows are put in time order when you save.`,
+    readOnlyLead: (zone: string) => `The hour-by-hour plan, in ${zone}.`,
+    time: "Time of row",
+    titleLabel: "What happens, row",
+    titlePlaceholder: "Welcome drinks on the lawn",
+    remove: (n: number) => `Remove row ${n}`,
+    add: "Add a row",
+    save: "Save schedule",
+    saving: "Saving…",
+    discard: "Discard changes",
+    empty: "Nothing planned yet. Add the first moment of the event.",
+    saved: "Schedule saved",
+    limit: `A schedule can have up to ${SCHEDULE_MAX} rows.`,
+    errors: { time: "Enter a time", title: "Describe what happens", long: `Keep it to ${SCHEDULE_TITLE_MAX} characters` },
+  },
+
+  overview: {
+    title: "Upcoming events",
+    link: "Open timeline",
+    empty: "No events yet.",
+    emptyLink: "Add your first event",
+    allPast: "Every event has happened.",
+    allPastLink: "See them all",
+  },
+};

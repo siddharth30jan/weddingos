@@ -32,4 +32,5 @@ await ensure("workspacemembers", { weddingId: 1, partnerRole: 1 }, { unique: tru
 await ensure("workspaceinvites", { tokenHash: 1 }, { unique: true });
 await ensure("workspaceinvites", { weddingId: 1, email: 1 }, { unique: true, partialFilterExpression: { status: "pending" } });
 await ensure("workspaceinvites", { weddingId: 1, status: 1, sentAt: -1 }, {});
+await ensure("events", { weddingId: 1, startAt: 1 }, {});
 await mongoose.disconnect();

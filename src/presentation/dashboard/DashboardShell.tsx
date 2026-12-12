@@ -84,11 +84,12 @@ export function DashboardShell({ brand, homeHref, wedding, switcher, nav, soonLa
                 ) : (
                   <span
                     aria-disabled="true"
-                    className="flex items-center gap-3 whitespace-nowrap rounded-xl px-3.5 py-2.5 text-[15px] text-on-deep/60"
+                    className="flex items-center gap-3 whitespace-nowrap rounded-xl px-3.5 py-2.5 text-[15px] text-on-deep/60 lg:whitespace-normal"
                   >
                     <NavIcon name={item.key} />
-                    {item.label}
-                    <span className="rounded-full bg-[#3D4A26] px-2 py-0.5 text-[11px] font-medium text-on-deep">
+                    <span className="min-w-0">{item.label}</span>
+                    {/* Wraps the label instead of running past the sidebar ("Guests & invitations"). */}
+                    <span className="ml-auto flex-none rounded-full bg-[#3D4A26] px-2 py-0.5 text-[11px] font-medium text-on-deep">
                       {soonLabel}
                     </span>
                   </span>

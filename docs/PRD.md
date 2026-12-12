@@ -164,19 +164,25 @@ Sidebar sections: Overview, Events, Tasks, Guests and Invitations, Budget, Vendo
 
 ## 5. Event management
 
-A wedding holds any number of events, such as Mehendi, Haldi, Sangeet, Wedding Ceremony and Reception.
+A wedding holds up to 30 events, such as Mehendi, Haldi, Sangeet, Wedding Ceremony and Reception. An empty wedding is offered those five names to start from.
 
 ### 5.1 Event fields
 
 Name, description, date, start and end time, venue, address, event budget allocation, associated vendors, invited guests, tasks, and YouTube Live link.
 
+Times are entered and shown in the wedding's time zone (India Standard Time in V1), and every screen with times says so. An end time earlier than the start means the event ends after midnight ("9:30 PM – 1:00 AM"). A new or moved event can't be in the past or more than 5 years ahead; an event that has already happened can still be edited without moving it.
+
 ### 5.2 Event workspace
 
 Each event has its own page with Overview, Schedule, Tasks, Vendors, Guests, Budget and Live Stream sections. Members can create and edit events; only the couple can delete them.
 
+- **Schedule:** the event's hour-by-hour plan, as rows of a time and what happens ("7:00 PM Welcome drinks on the lawn"), up to 30. Rows are kept in time order; rows after midnight sort after the evening when the event runs past midnight.
+- **Editing together:** if two people edit the same event, the second save is refused with "Someone else just changed this event" and their version is shown, rather than one silently overwriting the other. When the other change touched a different part (the address while you were editing the schedule), your save goes through.
+- Until Tasks, Vendors, Guests, Budget and Live Streaming are built, those tabs show "Soon".
+
 ### 5.3 Master timeline
 
-The dashboard shows one consolidated timeline of all events. Changes to an event appear there immediately. If the couple deletes an event, they confirm first, and every household invited to it then receives an email saying the event is cancelled; the invitation card itself is not changed or re-sent.
+The Events section shows every event as a list grouped by day or as one timeline with each event's schedule, and the dashboard overview shows the next five under "Upcoming events". Changes to an event appear there immediately. If the couple deletes an event, they confirm first, and every household invited to it then receives an email saying the event is cancelled; the invitation card itself is not changed or re-sent.
 
 ## 6. Task and collaboration management
 

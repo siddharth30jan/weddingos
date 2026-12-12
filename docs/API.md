@@ -33,7 +33,8 @@ The dashboard UI calls these same endpoints, so everything the app does can be t
 | Auth (dashboard) | Session cookie `wos_session`, set by sign-in, HttpOnly. Postman keeps it automatically after the Sign in request |
 | Auth (public) | The token in the URL path (household, guest QR or photographer link). No cookie needed |
 | Permissions | Each endpoint lists the module and action it needs (ERD Section 5.2). `owner` means bride or groom only |
-| Success shape | Single item: `{ "data": { ... } }`. Lists: `{ "data": [ ... ], "nextCursor": "..." or null }` |
+| Success shape | Single item: `{ "data": { ... } }`. Lists: `{ "data": [ ... ], "nextCursor": "..." or null }`. Small bounded lists that come with counts return an object instead, e.g. `W/events` → `{ "data": { "events": [...], "summary": {...} } }` |
+| Dates and times | ISO strings in UTC, except event times: those are calendar values in the wedding's time zone (`date: "2027-02-13"`, `startTime: "19:00"`), since that is how people plan them, with ready-made labels in `display` |
 | Pagination | `?limit=` (default 50, max 100) and `?cursor=` from the previous page's `nextCursor` |
 | Errors | `{ "error": { "code": "validation_error", "message": "...", "details": { ... } } }` |
 | Status codes | 200 OK · 201 Created · 204 No Content · 400 Bad request · 401 Not signed in · 403 No permission · 404 Not found (also for weddings you are not in) · 409 Conflict · 410 Link revoked or expired · 422 Validation failed · 429 Rate limited |
@@ -97,17 +98,33 @@ Every invite is for the `member` role; an invite can never grant owner access (P
 
 | Method | Path | Permission | Purpose |
 | --- | --- | --- | --- |
-| GET | `W/events` | events.view | All events sorted by `startAt` (the master timeline) |
-| POST | `W/events` | events.create | Create. Body: `{ name, description, startAt, endAt, venue }` |
-| GET | `W/events/{eventId}` | events.view | One event with its live streams |
-| PATCH | `W/events/{eventId}` | events.edit | Update any field |
-| GET | `W/events/{eventId}/deletion-impact` | events.delete | Counts shown before deleting: invited households, attending guests, linked tasks, allocations, vendors |
-| DELETE | `W/events/{eventId}?confirm=true` | events.delete | Delete; emails an "event cancelled" notice to every invited household. Without `confirm=true` returns 409 with the impact counts |
+| GET | `W/events` | events.view | All events in time order (the master timeline): `{ events, summary: { count, zone, days, firstDate, lastDate } }`. At most 30, so no pagination |
+| POST | `W/events` | events.create | Create. Body: `{ name, description?, date, startTime, endTime, venue?: { name, address } }`, times in the wedding's zone; an end before the start ends the next day. 201 `{ event }` · 409 `too_many_events` (30 per wedding) · 422 (also a past date, or more than 5 years ahead) |
+| GET | `W/events/{eventId}` | events.view | One event: `{ event }`. Live streams are added with Live streaming |
+| PATCH | `W/events/{eventId}` | events.edit | Body: `version` (required, from the last read) plus any of `name`, `description`, `date`, `startTime`, `endTime`, `venue: { name?, address? }` (only the keys sent change), `schedule: [{ time, title }]` (max 30, replaces the schedule). 409 `edited_elsewhere` if the event changed since `version`. A body that changes nothing returns the event unchanged |
+| GET | `W/events/{eventId}/deletion-impact` | events.delete | *With Guests.* Counts shown before deleting: invited households, attending guests, linked tasks, allocations, vendors |
+| DELETE | `W/events/{eventId}?confirm=true` | events.delete | Delete (204). Without `confirm=true` returns 409 `confirm_required`. *With Guests:* emails an "event cancelled" notice to every invited household, and the 409 includes the impact counts |
 | POST | `W/events/{eventId}/live-streams` | live.edit | Add a YouTube Live link. Body: `{ label, url }` |
 | PATCH | `W/events/{eventId}/live-streams/{streamId}` | live.edit | Edit label or URL |
 | DELETE | `W/events/{eventId}/live-streams/{streamId}` | live.edit | Remove the link |
 | POST | `W/events/{eventId}/live-streams/{streamId}/send` | live.send | Email the link. Body: `{ householdIds: [] }` and/or `{ emails: [] }` |
 | GET | `W/events/{eventId}/live-streams/{streamId}/recipients` | live.view | Who was sent this link, with delivery status |
+
+An event in responses:
+
+```json
+{
+  "id": "…", "name": "Sangeet", "description": "Family performances, DJ and dinner.",
+  "date": "2027-02-13", "startTime": "19:00", "endTime": "00:00", "endsNextDay": true,
+  "venue": { "name": "Main lawn", "address": "" },
+  "schedule": [{ "id": "…", "time": "19:00", "title": "Welcome drinks", "label": "7:00", "fullLabel": "7:00 PM" }],
+  "version": "2026-12-12T09:30:00.000Z",
+  "display": { "day": "Saturday, 13 February", "badge": { "month": "FEB", "day": "13" }, "clock": "7:00", "period": "PM",
+               "startLabel": "7:00 PM", "timeRange": "7:00 PM – midnight", "zone": "India Standard Time" }
+}
+```
+
+Event writes (create, edit, delete) share a budget of 200 a day per wedding (429 after that).
 
 ## 5. Tasks
 

@@ -95,6 +95,7 @@ Indexes: `{ tokenHash: 1 }` unique · `{ userId: 1 }` · `{ expiresAt: 1 }` TTL.
 | budget | { totalPaise } | Embedded; the couple's own total, may be empty |
 | invitation | { themeKey, headline, message, published } | `themeKey` is one of the three code themes |
 | rsvp | { deadline } | Optional; after it, guest-side RSVP edits are locked |
+| eventCount | Number | How many events the wedding has (max 30); kept in step with `events` in the same transaction |
 | createdBy | ObjectId → users | Unique: one created wedding per account in V1 (PRD 3.9) |
 
 Indexes: `{ createdBy: 1 }` unique. Weddings are found through `workspaceMembers`, not by scanning this collection.
@@ -138,12 +139,15 @@ Indexes: `{ tokenHash: 1 }` unique · `{ weddingId: 1, email: 1 }` unique where 
 | Field | Type | Rules |
 | --- | --- | --- |
 | weddingId | ObjectId → weddings | Required |
-| name | String | Required, e.g. "Sangeet" |
-| description | String | Up to 2,000 chars |
-| startAt, endAt | Date | `startAt` required; `endAt` after `startAt` |
-| venue | { name, address } | Defaults to the wedding venue |
-| sortOrder | Number | Tie-break for events at the same time |
-| liveStreams | [{ _id, label, url, createdBy, createdAt }] | Embedded, max 5; URL must be youtube.com or youtu.be |
+| name | String | Required, up to 80 chars, e.g. "Sangeet" |
+| description | String | Up to 500 chars |
+| startAt, endAt | Date | Both required; `endAt` after `startAt`, at most 24 h later. Entered as a day and times in the wedding's zone |
+| venue | { name, address } | Optional, empty by default: the place within the venue ("Main lawn", up to 120) and an address (up to 300) |
+| schedule | [{ _id, time, title }] | Embedded, max 30. `time` is `HH:mm` in the wedding's zone; rows are stored in the order they happen |
+| liveStreams | [{ _id, label, url, createdBy, createdAt }] | *With Live streaming.* Embedded, max 5; URL must be youtube.com or youtu.be |
+| createdBy, updatedBy | ObjectId → users | Who added it and who changed it last |
+
+Events at the same time are ordered by `_id` (the one added first). `updatedAt` is the event's `version` for edits: a save made from an older version is refused. A wedding has at most 30 events, enforced with `weddings.eventCount`, which changes in the same transaction as the insert or delete.
 
 The event's budget comes from `budgetAllocations` with this `eventId`; its vendors from `vendors.eventLinks`; its guests from `households.invitedEventIds`; its tasks from `tasks.eventId`.
 
@@ -406,7 +410,7 @@ The Atlas free cluster is a replica set, so multi-document transactions are avai
 1. RSVP submission (guests, household RSVP state, activity).
 2. Accepting a workspace invite (invite status, new member).
 3. Password reset (token used, password hash, delete sessions).
-4. Deleting an event (unlink tasks, allocations, vendor links, household invitations and guest attendance); cancellation emails go out after the commit.
+4. Creating or deleting an event (the event, `weddings.eventCount` and the activity entry). Once those sections exist, deleting also unlinks tasks, allocations, expenses, vendor links, media `eventId`, household invitations and guest attendance; live streams go with the event. Cancellation emails go out after the commit.
 5. Any write plus its activity entry.
 
 ### 12.3 Size estimate (approximate)
