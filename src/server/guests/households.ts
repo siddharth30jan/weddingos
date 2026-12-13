@@ -156,7 +156,7 @@ export async function listHouseholds(wedding: WeddingRef, query: ListQuery) {
   for (const g of guests) byHousehold.set(String(g.householdId), [...(byHousehold.get(String(g.householdId)) ?? []), g]);
   const deadline = wedding.rsvp?.deadline ?? null;
   return {
-    households: docs.map((h) => toHouseholdRow(h, byHousehold.get(String(h._id)) ?? [], events)),
+    households: docs.map((h) => toHouseholdRow(h, byHousehold.get(String(h._id)) ?? [], events, zoneOf(wedding))),
     page: query.page,
     pageSize: HOUSEHOLD_PAGE_SIZE,
     total,
@@ -223,6 +223,8 @@ export async function createHousehold(wedding: WeddingRef, user: PublicUser, inp
           phone: input.phone,
           invitedEventIds: checked.ids,
           invite,
+          // Added after the deadline: they can still reply (the deadline is for everyone else).
+          ...(rsvpOpen(wedding, { rsvp: {} } as HouseholdDoc) ? {} : { rsvp: { reopenedAt: new Date() } }),
           notes: input.notes,
           createdBy: user.id,
           updatedBy: user.id,
@@ -247,9 +249,11 @@ export async function createHousehold(wedding: WeddingRef, user: PublicUser, inp
     return h.toObject() as unknown as HouseholdDoc;
   });
   // After the commit: the household exists even if the email can't go out (it can be sent again).
+  // Nothing after the commit may turn into an error: the household exists, and a retry would add it twice.
   const invitation = await sendInvitation(wedding._id, doc._id, token);
-  const fresh = (await load(wedding, String(doc._id))) ?? doc;
-  return { status: "created", household: await detail(wedding, fresh, events), link: invitationUrl(token), invitation };
+  const fresh = (await load(wedding, String(doc._id)).catch(() => null)) ?? doc;
+  const household = await detail(wedding, fresh, events).catch(() => toHouseholdDetail(fresh, [], events, zoneOf(wedding), true));
+  return { status: "created", household, link: invitationUrl(token), invitation };
 }
 
 export type HouseholdWriteResult =
@@ -502,20 +506,27 @@ export async function rotateLink(wedding: WeddingRef, user: PublicUser, househol
   if (result.status !== "updated") return result;
   // The old link no longer works, so the family gets the new one by email straight away.
   const invitation = await sendInvitation(wedding._id, new Types.ObjectId(householdId), token);
-  return { ...result, household: (await householdOf(wedding, householdId)) ?? result.household, link: invitationUrl(token), invitation };
+  return { ...result, household: (await householdOf(wedding, householdId).catch(() => null)) ?? result.household, link: invitationUrl(token), invitation };
 }
 
 /** Emails the household its invitation again (after a failure, or a changed email address). */
-export async function resendInvitation(wedding: WeddingRef, user: PublicUser, householdId: string) {
+export async function resendInvitation(wedding: WeddingRef, user: PublicUser, householdId: string, canRemind: boolean) {
   if (!isValidObjectId(householdId)) return null;
   await connectDb();
   const h = await load(wedding, householdId);
   if (!h) return null;
+  // Members can retry a failed send or send to a changed address. Sending again to an address that
+  // already has it is a reminder, which only the bride and groom send (PRD 9.5).
+  const alreadyThere = h.invitation?.status === "sent" && h.invitation?.sentTo === h.email;
+  if (alreadyThere && !canRemind) return { status: "reminder_owner_only" as const };
   const invitation = await sendInvitation(wedding._id, h._id);
   if (invitation.sent) {
-    await inTransaction((session) => log(session, wedding._id, { kind: "user", user }, "invitation_sent", h, `${user.name} sent ${h.displayName} their invitation again`));
+    await inTransaction((session) => log(session, wedding._id, { kind: "user", user }, "invitation_sent", h, `${user.name} sent ${h.displayName} their invitation again`)).catch(
+      (err) => console.error("[guests] activity log failed", err),
+    );
   }
-  return { invitation, household: (await householdOf(wedding, householdId))! };
+  const household = (await householdOf(wedding, householdId).catch(() => null)) ?? (await detail(wedding, h));
+  return { status: "done" as const, invitation, household };
 }
 
 /** Sets or clears the wedding's RSVP deadline (a day, inclusive, in the wedding's time zone). */

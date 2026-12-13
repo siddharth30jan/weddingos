@@ -1,8 +1,9 @@
 import type { NextRequest } from "next/server";
+import { can } from "@/lib/permissions";
 import { requireWeddingAccess } from "@/server/weddings/access";
 import { resendInvitation } from "@/server/guests/households";
 import { guestWriteLimited, householdNotFound } from "@/server/guests/http";
-import { crossSiteBlocked, ok, serverError } from "@/server/http/respond";
+import { crossSiteBlocked, fail, ok, serverError } from "@/server/http/respond";
 
 type Ctx = { params: Promise<{ weddingId: string; householdId: string }> };
 
@@ -19,8 +20,12 @@ export async function POST(request: NextRequest, { params }: Ctx) {
     if (gate.response) return gate.response;
     const limited = await guestWriteLimited(weddingId);
     if (limited) return limited;
-    const result = await resendInvitation(gate.access.wedding, gate.access.user, householdId);
-    return result ? ok(result) : householdNotFound();
+    const result = await resendInvitation(gate.access.wedding, gate.access.user, householdId, can(gate.access.role, "guests", "remind"));
+    if (!result) return householdNotFound();
+    if (result.status === "reminder_owner_only") {
+      return fail(403, "reminder_owner_only", "They already have it. Only the bride and groom can send it again as a reminder");
+    }
+    return ok({ invitation: result.invitation, household: result.household });
   } catch (err) {
     return serverError(err, "households:invite");
   }

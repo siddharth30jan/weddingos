@@ -59,6 +59,7 @@ function notSentReason(result: InvitationSend): string {
   if (result.sent) return "";
   if (result.reason === "daily_limit") return c.errors.dailyLimit;
   if (result.reason === "link_unreadable") return c.errors.linkUnreadable;
+  if (result.reason === "no_email") return c.errors.noEmail;
   return c.errors.sendFailed;
 }
 
@@ -75,7 +76,7 @@ function messageFor(err: unknown): string {
   if (err instanceof ApiError) {
     if (err.status === 429) return c.errors.rateLimited;
     if (err.code === "too_many_households") return c.errors.tooMany;
-    if (err.status === 409 || err.status === 422) return err.message;
+    if (err.status === 409 || err.status === 422 || err.code === "reminder_owner_only") return err.message;
     return c.errors.generic;
   }
   return err instanceof NetworkError ? c.errors.offline : c.errors.generic;
@@ -477,6 +478,8 @@ export function GuestsContainer({
             resend: {
               label: c.panel.link.resend,
               onClick: () => {
+                // Send to the address that is saved, not one still being typed.
+                if (unsaved(panel)) return setProblem(c.errors.saveEmailFirst);
                 let sent: InvitationSend | undefined;
                 return change(
                   async (cur) => {

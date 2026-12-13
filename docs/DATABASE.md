@@ -189,7 +189,7 @@ One document per invited household; it owns the invitation link and the househol
 | invitedEventIds | [ObjectId → events] | Which events this household is invited to |
 | invite | { tokenHash, tokenEnc, issuedAt } | `tokenHash` unique across all households. Making a new link replaces all three, so the old link stops working |
 | rsvp | { status, firstRespondedAt, lastRespondedAt, reopenedAt, note } | `status` is worked out from the guests: anyone attending → `responded`; anyone still `pending` → `not_responded`; everyone answered no → `declined`. `reopenedAt` is cleared when the deadline changes |
-| invitation | { status, lastSentAt, lastAttemptAt, attempts } | The invitation email: `status` `not_sent` \| `sent` \| `failed`. Updated without changing the household's version |
+| invitation | { status, lastSentAt, sentTo, lastAttemptAt, attempts } | The invitation email: `status` `not_sent` \| `sent` \| `failed`. Updated without changing the household's version |
 | emailSummary | { reminderCount, lastReminderAt } | Added with reminders; denormalized from `emailMessages` for fast lists |
 | notes | String | Host-only |
 | createdBy | ObjectId → users | |

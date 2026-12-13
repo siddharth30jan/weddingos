@@ -33,6 +33,8 @@ const householdSchema = new Schema(
     invitation: {
       status: { type: String, enum: ["not_sent", "sent", "failed"], default: "not_sent" },
       lastSentAt: Date,
+      /** The address it was last sent to: a changed email shows as not sent yet. */
+      sentTo: { type: String, default: "" },
       lastAttemptAt: Date,
       attempts: { type: Number, default: 0 },
     },

@@ -64,7 +64,7 @@ export function invitedLabel(ids: string[], events: EventInfo[]) {
 }
 
 /** One row of the guest list. */
-export function toHouseholdRow(h: HouseholdDoc, guests: GuestDoc[], events: EventInfo[]) {
+export function toHouseholdRow(h: HouseholdDoc, guests: GuestDoc[], events: EventInfo[], timeZone = "Asia/Kolkata") {
   const ids = h.invitedEventIds.map(String);
   const status = (h.rsvp?.status ?? "not_responded") as RsvpStatus;
   return {
@@ -77,16 +77,18 @@ export function toHouseholdRow(h: HouseholdDoc, guests: GuestDoc[], events: Even
     attendingCount: guests.filter((g) => g.attendance.some((a) => a.status === "attending")).length,
     rsvp: { status, label: RSVP_LABEL[status] },
     version: h.updatedAt ? new Date(h.updatedAt).toISOString() : "",
-    invitation: invitationOf(h),
+    invitation: invitationOf(h, timeZone),
     display: { invited: invitedLabel(ids, events) },
   };
 }
 
 /** The invitation email's state, as the list and panel show it. */
-function invitationOf(h: HouseholdDoc) {
-  const status = (h.invitation?.status ?? "not_sent") as "not_sent" | "sent" | "failed";
+function invitationOf(h: HouseholdDoc, timeZone: string) {
+  let status = (h.invitation?.status ?? "not_sent") as "not_sent" | "sent" | "failed";
+  // Sent to an older address: the current one hasn't had it.
+  if (status === "sent" && h.invitation?.sentTo && h.invitation.sentTo !== h.email) status = "not_sent";
   const at = status === "sent" ? h.invitation?.lastSentAt : h.invitation?.lastAttemptAt;
-  const day = at ? `${at.getUTCDate()} ${SHORT_MONTHS[at.getUTCMonth()]}` : "";
+  const day = at ? shortDay(at, timeZone) : "";
   const label = status === "sent" ? `Sent ${day}` : status === "failed" ? "Couldn't send" : "Not sent";
   return { status, label };
 }
@@ -95,7 +97,7 @@ function invitationOf(h: HouseholdDoc) {
 export function toHouseholdDetail(h: HouseholdDoc, guests: GuestDoc[], events: EventInfo[], timeZone: string, editingOpen: boolean) {
   const sorted = [...guests].sort(guestOrder);
   return {
-    ...toHouseholdRow(h, guests, events),
+    ...toHouseholdRow(h, guests, events, timeZone),
     notes: h.notes ?? "",
     guests: sorted.map((g) => toPublicGuest(g, events)),
     rsvpNote: h.rsvp?.note ?? "",

@@ -53,6 +53,8 @@ export async function sendEmail(input: SendInput): Promise<{ sent: boolean }> {
   try {
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
+      // Never hold a request open on a slow email service.
+      signal: AbortSignal.timeout(10_000),
       headers: {
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",

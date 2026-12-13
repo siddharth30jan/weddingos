@@ -7,7 +7,7 @@ Run on 13 Dec 2026 in the Codespace against a production build (`npm run build`,
 | Type check (`tsc --noEmit`) | 0 errors |
 | Lint | 0 errors, 0 warnings |
 | Production build | Passes |
-| `e2e/guests.mjs` | **107 / 107** |
+| `e2e/guests.mjs` | **112 / 112** |
 | `e2e/events.mjs` | 88 / 88 |
 | `e2e/tasks.mjs` | 74 / 74 |
 | `e2e/members.mjs` | 51 / 51 |

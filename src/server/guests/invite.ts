@@ -1,18 +1,20 @@
 import "server-only";
 import type { Types } from "mongoose";
 import { hitAll } from "../auth/rateLimit";
+import { hashToken } from "../auth/tokens";
 import { sendEmail } from "../email/send";
 import { invitationEmail } from "../email/templates";
 import { coupleOf } from "../members/invites";
 import { Household, type HouseholdDoc } from "../models/Household";
 import { Wedding } from "../models/Wedding";
-import { formatDay } from "../weddings/dates";
+import { formatDay, todayIn } from "../weddings/dates";
 import { eventsOf } from "./households";
 import { decryptToken, invitationUrl } from "./link";
 import { dayMonth } from "./present";
 
-/** Invitation emails per wedding per day (PRD 14: the daily email allowance). */
+/** Invitation emails per wedding per day (PRD 14: the daily email allowance), and per household. */
 const invitationBudget = (weddingId: string) => ({ key: `email:invitation:wedding:${weddingId}`, limit: 100, windowSeconds: 86_400 });
+const householdBudget = (householdId: string) => ({ key: `email:invitation:household:${householdId}`, limit: 5, windowSeconds: 86_400 });
 
 export type InvitationSendResult = { sent: true } | { sent: false; reason: "failed" | "daily_limit" | "no_email" | "link_unreadable" };
 
@@ -35,15 +37,27 @@ export async function sendInvitation(weddingId: Types.ObjectId, householdId: Typ
   try {
     const household = (await Household.findOne({ _id: householdId, weddingId }).lean()) as unknown as HouseholdDoc | null;
     if (!household?.email) return { sent: false, reason: "no_email" };
-    const linkToken = token ?? (household.invite?.tokenEnc ? decryptToken(household.invite.tokenEnc) : null);
+    // Only ever the household's current link: a token from before "Make a new link" is not sent.
+    const given = token && household.invite?.tokenHash === hashToken(token) ? token : null;
+    const linkToken = given ?? (household.invite?.tokenEnc ? decryptToken(household.invite.tokenEnc) : null);
     if (!linkToken) return { sent: false, reason: "link_unreadable" };
+    const to = household.email;
+    // Claim an attempt number first, so two sends at once get different idempotency keys and a
+    // retry after a timeout is a new attempt (not swallowed by Resend's 24-hour key memory).
+    const claimed = await Household.findOneAndUpdate(
+      { _id: household._id },
+      { $inc: { "invitation.attempts": 1 }, $set: { "invitation.lastAttemptAt": new Date() } },
+      { returnDocument: "after", timestamps: false, projection: { invitation: 1 } },
+    ).lean();
+    const attempt = claimed?.invitation?.attempts ?? 1;
     const record = async (ok: boolean) =>
       Household.updateOne(
-        { _id: household._id },
-        { $set: { "invitation.status": ok ? "sent" : "failed", "invitation.lastAttemptAt": new Date(), ...(ok ? { "invitation.lastSentAt": new Date() } : {}) }, $inc: { "invitation.attempts": 1 } },
+        // A later attempt's outcome wins over an earlier one that finishes last.
+        { _id: household._id, "invitation.attempts": attempt },
+        { $set: { "invitation.status": ok ? "sent" : "failed", ...(ok ? { "invitation.lastSentAt": new Date(), "invitation.sentTo": to } : {}) } },
         { timestamps: false },
       );
-    if (await hitAll([invitationBudget(String(weddingId))])) {
+    if (await hitAll([invitationBudget(String(weddingId)), householdBudget(String(household._id))])) {
       await record(false);
       return { sent: false, reason: "daily_limit" };
     }
@@ -58,7 +72,8 @@ export async function sendInvitation(weddingId: Types.ObjectId, householdId: Typ
       city: wedding.venue?.city ?? "",
       events: events.map((e) => ({ name: e.name, when: e.when, venue: e.venue })),
       link: invitationUrl(linkToken),
-      deadline: wedding.rsvp?.deadline ? dayMonth(wedding.rsvp.deadline) : null,
+      // A deadline that has already passed isn't shown (the household was added late and reopened).
+      deadline: wedding.rsvp?.deadline && formatDay(wedding.rsvp.deadline) >= todayIn(wedding.timezone ?? "Asia/Kolkata") ? dayMonth(wedding.rsvp.deadline) : null,
     });
     const { sent } = await sendEmail({
       type: "invitation",
@@ -66,7 +81,7 @@ export async function sendInvitation(weddingId: Types.ObjectId, householdId: Typ
       weddingId,
       householdId: household._id,
       // One send per link and attempt number: a retried request can't email twice.
-      idempotencyKey: `invitation:${household._id}:${household.invite?.issuedAt?.getTime() ?? 0}:${household.invitation?.attempts ?? 0}`,
+      idempotencyKey: `invitation:${household._id}:${attempt}`,
       ...message,
     });
     await record(sent);

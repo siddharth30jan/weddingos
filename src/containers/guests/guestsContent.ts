@@ -112,6 +112,8 @@ export const guestsContent = {
     emailMissing: "Enter their email so we can send the invitation",
     sendFailed: "Choose \"Send invitation again\" in their panel to retry.",
     dailyLimit: "Today's email allowance is used up. Send it again tomorrow from their panel.",
+    noEmail: "Add their email address and save, then send the invitation.",
+    saveEmailFirst: "Save your changes first, then send the invitation.",
     linkUnreadable: "Their link can't be read any more. Make a new link; it is emailed to them.",
     phone: "Enter a phone number like +91 98765 43210",
     events: "Pick at least one event",

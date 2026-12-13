@@ -146,7 +146,6 @@ A task in responses: `{ id, title, description, status, priority, deadline, even
 
 | Method | Path | Permission | Purpose |
 | --- | --- | --- | --- |
-| GET | `W/households` | guests.view | List. Filters: `rsvpStatus` (`not_responded`, `responded`, `declined`), `eventId`, `search` |
 | GET | `W/households` | guests.view | One page of households with the RSVP totals and the wedding's events. Query: `rsvpStatus`, `eventId`, `search`, `page` (50 per page; this list uses page numbers, not cursors, because it comes with totals) |
 | POST | `W/households` | guests.create | Create with primary guest and email the invitation straight away. Body: `{ displayName, primaryGuestName, email, invitedEventIds, phone?, notes? }`; 201 `{ household, link, invitation: { sent, reason? } }`. Up to 1,000 households per wedding |
 | GET | `H` | guests.view | Household with guests, attendance and email history summary |
@@ -156,7 +155,7 @@ A task in responses: `{ id, title, description, status, priority, deadline, even
 | PATCH | `H/guests/{guestId}` | guests.edit | Edit a guest's `name`, `notes` or `attendance: [{ eventId, status: attending \| not_attending }]` (host-side change, allowed after the deadline). Body includes `version` |
 | DELETE | `H/guests/{guestId}?version=…` | guests.edit | Remove a guest (not the primary). 200 with the household |
 | POST | `H/rsvp/reopen` | guests.edit | Let this household edit their RSVP again after the deadline (409 `rsvp_open` before it). Body: `{ version }`. Changing the deadline clears every reopen |
-| POST | `H/invite-link/rotate` | guests.edit | Replace the current link with a new one (the old one stops working at once). Body: `{ version }`; returns `{ household, link }` |
+| POST | `H/invite-link/rotate` | guests.edit | Replace the current link with a new one (the old one stops working at once) and email the new link to the family. Body: `{ version }`; returns `{ household, link, invitation }` |
 | GET | `H/invite-link` | guests.view | The household's invitation URL (decrypted) for copying; `link: null` if the stored copy can't be read (make a new link) |
 | GET | `W/rsvp-summary` | guests.view | Totals: households, guests, attending per event, pending, declined |
 | GET | `W/guests/export` | guests.export (bride and groom only) | CSV download: one row per person, a column per event |
@@ -166,7 +165,7 @@ A task in responses: `{ id, title, description, status, priority, deadline, even
 
 | Method | Path | Permission | Purpose |
 | --- | --- | --- | --- |
-| POST | `H/invitation/send` | guests.send | Email this household's invitation again (it is sent automatically when the household is created). Returns `{ household, invitation: { sent, reason? } }`; `reason`: `failed`, `daily_limit`, `link_unreadable` |
+| POST | `H/invitation/send` | guests.send | Email this household's invitation again (it is sent automatically when the household is created). Returns `{ household, invitation: { sent, reason? } }`; `reason`: `failed`, `daily_limit` (100 a day per wedding, 5 a day per household), `link_unreadable`, `no_email`. Members can only retry a failed send or send to a changed address; sending again to an address that already has it is a reminder, bride and groom only (403 `reminder_owner_only`) |
 | POST | `W/invitations/send` | guests.send | Bulk email. Body: `{ householdIds: [] }`; returns per-household result and remaining daily quota |
 | GET | `H/whatsapp-link` (V2) | guests.send | Returns the `wa.me` URL with the prefilled message and records "WhatsApp share opened". Never marks anything as sent |
 | POST | `H/reminders` | guests.send | Email a reminder with the original link; 409 if the household already responded |

@@ -224,6 +224,10 @@ try {
   check("the couple can reopen one family", await seen(main().getByText("They can change their RSVP again.")));
   const reopened = (await (await guest.request.get(`${BASE}/api/v1/public/invitations/${token}`)).json()).data.invitation;
   check("the reopened family can change it again", reopened.open === true && (await put(token, { ...base, version: reopened.version })).status() === 200);
+  const late = (await (await page.request.post(`${W}/households`, { data: { displayName: "Late Addition", primaryGuestName: "Ravi Late", email: `test+${stamp}late@example.com`, invitedEventIds: [reception.id] } })).json()).data;
+  const lateInv = (await (await guest.request.get(`${BASE}/api/v1/public/invitations/${tokenOf(late.link)}`)).json()).data.invitation;
+  check("a family added after the deadline can still reply", lateInv.open === true);
+  await page.request.delete(`${W}/households/${late.household.id}`);
   await page.request.patch(W, { data: { rsvpDeadline: null } });
 
   // A new link: the old one stops working.
@@ -233,8 +237,14 @@ try {
   check("making a new link confirms", await seen(main().getByText(/New link made/)));
   check("the new link is emailed to the family", (await db.collection("emailmessages").countDocuments({ type: "invitation", householdId: oid(sharma.id) })) === 2);
   await main().getByRole("button", { name: "Send invitation again" }).click();
-  await page.waitForTimeout(1500);
-  check("'Send invitation again' sends it", (await db.collection("emailmessages").countDocuments({ type: "invitation", householdId: oid(sharma.id) })) === 3);
+  const resent = await (async () => {
+    for (let i = 0; i < 40; i++) {
+      if ((await db.collection("emailmessages").countDocuments({ type: "invitation", householdId: oid(sharma.id) })) === 3) return true;
+      await new Promise((r) => setTimeout(r, 250));
+    }
+    return false;
+  })();
+  check("'Send invitation again' sends it", resent);
   await guest.goto(link);
   check("the old link shows 'doesn't work'", await seen(guest.getByRole("heading", { name: "This invitation link doesn't work" })));
   check("…without any wedding details", !(await guest.locator("main").innerText()).includes("Sunaina"));
@@ -260,6 +270,15 @@ try {
 
   // Permissions and isolation.
   const mW = (path = "") => `${W}${path}`;
+  // Sending again: a member may retry a failed send or a changed address, not remind (PRD 9.5).
+  const iyerNow = (await (await page.request.get(`${W}/households/${iyers.household.id}`)).json()).data.household;
+  await db.collection("households").updateOne({ _id: oid(iyerNow.id) }, { $set: { "invitation.status": "sent", "invitation.sentTo": iyerNow.email } });
+  check("a member can't re-send to someone who has it (403)", (await mpage.request.post(mW(`/households/${iyerNow.id}/invitation/send`))).status() === 403);
+  check("the bride or groom can send it again", (await page.request.post(mW(`/households/${iyerNow.id}/invitation/send`))).status() === 200);
+  await db.collection("households").updateOne({ _id: oid(iyerNow.id) }, { $set: { "invitation.status": "sent", "invitation.sentTo": iyerNow.email } });
+  const moved = (await (await page.request.patch(`${W}/households/${iyerNow.id}`, { data: { version: (await (await page.request.get(`${W}/households/${iyerNow.id}`)).json()).data.household.version, email: `test+${stamp}iyer2@example.com` } })).json()).data.household;
+  check("a changed email shows as not sent yet", moved.invitation.status === "not_sent", moved.invitation.label);
+  check("…and a member can send to the new address", (await mpage.request.post(mW(`/households/${iyerNow.id}/invitation/send`))).status() === 200);
   check("a member can add a household (201)", (await mpage.request.post(mW("/households"), { data: { displayName: "The Fernandes family", primaryGuestName: "Joe Fernandes", email: `test+${stamp}joe@example.com`, invitedEventIds: [sangeet.id] } })).status() === 201);
   check("a member can't delete a household (403)", (await mpage.request.delete(mW(`/households/${sharma.id}`))).status() === 403);
   check("a member can't export (403)", (await mpage.request.get(mW("/guests/export"))).status() === 403);

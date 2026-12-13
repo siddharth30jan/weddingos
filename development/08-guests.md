@@ -42,7 +42,7 @@ Built 12–13 Dec 2026 on `feature/guests`. PRD sections 7, 8.5 and 9; Database 
 ## Checks
 
 - Type check, lint and production build clean.
-- `e2e/guests.mjs`: 107 of 107 after the review fixes and the invitation email. Earlier suites still pass: events 88, tasks 74, members 51, onboarding 17.
+- `e2e/guests.mjs`: 112 of 112 after the review fixes, the invitation email and its review fixes (code-review/08b-invitation-email.md). Earlier suites still pass: events 88, tasks 74, members 51, onboarding 17.
 - Code review: `code-review/08-guests.md` (1 high, 4 medium, 9 low; all fixed except one low left by design).
 
 ## Invitation email (added 13 Dec 2026)
