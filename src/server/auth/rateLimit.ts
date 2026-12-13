@@ -1,5 +1,6 @@
 import "server-only";
 import { createHash } from "node:crypto";
+import { connectDb } from "../db/connect";
 import { RateLimit } from "../models/RateLimit";
 
 export interface Rule {
@@ -21,6 +22,8 @@ function windowFor(rule: Rule, now: number) {
 
 /** Counts one attempt against each rule. Returns seconds to wait if any is over its limit, else 0. */
 export async function hitAll(rules: Rule[]): Promise<number> {
+  // Callers may check limits before anything else has opened the database (public link pages).
+  await connectDb();
   const now = Date.now();
   const waits = await Promise.all(
     rules.map(async (rule) => {

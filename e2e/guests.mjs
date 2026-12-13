@@ -36,6 +36,10 @@ const guest = await (await browser.newContext({ viewport: { width: 390, height: 
 const main = (p = page) => p.locator("main:visible");
 
 try {
+  // First request to a freshly started server: a family link must work before anything else has
+  // opened the database (this failed on Vercel when the rate-limit check ran first).
+  check("a fresh server answers a family link (404 for a made-up one)", (await guest.request.get(`${BASE}/api/v1/public/invitations/${"b".repeat(43)}`)).status() === 404);
+
   // Admin, wedding, three events, a member, and a second wedding.
   await page.request.post(`${BASE}/api/v1/auth/signup`, { data: { name: "Sunaina Kashyap", email: `test+${stamp}g@example.com`, password } });
   const weddingId = (await (await page.request.post(`${BASE}/api/v1/weddings`, { data: wedding("Sunaina Kashyap", "Siddharth Singh") })).json()).data.wedding.id;
@@ -206,7 +210,7 @@ try {
   await main().getByRole("button", { name: "Add person" }).click();
   check("the couple can add a person", await seen(main().getByText("Anita Sharma")));
   const rowText = await main().getByRole("table").innerText();
-  check("the list shows how many are coming", rowText.includes("2 of 3 coming"), rowText.replace(/\n/g, " | "));
+  check("the list shows how many are coming", await seen(main().getByRole("table").getByText("2 of 3 coming")), rowText.replace(/\n/g, " | "));
 
   // Deadline: closes the family's page; reopening lets them in again.
   check("a past deadline is refused (422)", (await page.request.patch(W, { data: { rsvpDeadline: istDay(-1) } })).status() === 422);
