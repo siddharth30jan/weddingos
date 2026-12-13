@@ -289,6 +289,19 @@ export function HouseholdPanel(p: HouseholdPanelProps) {
                 <h3 id={`${id}-link`} className="m-0 text-base font-semibold">
                   {p.link.title}
                 </h3>
+                <div className={`flex flex-wrap items-center gap-2 rounded-xl px-3 py-2 text-sm ${p.link.invitation.failed ? "bg-alert-error-bg text-alert-error-text" : "bg-white"}`}>
+                  <span className="min-w-0 break-words">
+                    <span className="font-semibold">{p.link.invitation.title}:</span> {p.link.invitation.text}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={p.busy ? undefined : p.link.invitation.resend.onClick}
+                    aria-disabled={p.busy || undefined}
+                    className="ml-auto cursor-pointer border-0 bg-transparent p-0 text-sm font-semibold text-olive hover:underline"
+                  >
+                    {p.link.invitation.resend.label}
+                  </button>
+                </div>
                 <p className="m-0 text-sm text-muted">{p.link.body}</p>
                 {p.link.url && (
                   <p className="m-0 break-all rounded-lg bg-white px-3 py-2 font-mono text-[13px] text-ink">{p.link.url}</p>

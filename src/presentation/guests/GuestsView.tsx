@@ -232,6 +232,9 @@ export function GuestsView(p: GuestsViewProps) {
                   <td className="border-b border-[#ECE3D3] px-3.5 py-3.5 align-middle">{r.guests}</td>
                   <td className="border-b border-[#ECE3D3] px-3.5 py-3.5 align-middle">{r.invited}</td>
                   <td className="border-b border-[#ECE3D3] px-3.5 py-3.5 align-middle">
+                    <span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium ${CHIP[r.invitation.tone]}`}>{r.invitation.label}</span>
+                  </td>
+                  <td className="border-b border-[#ECE3D3] px-3.5 py-3.5 align-middle">
                     <span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium ${CHIP[r.rsvp.tone]}`}>{r.rsvp.label}</span>
                   </td>
                 </tr>

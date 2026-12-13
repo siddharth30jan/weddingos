@@ -56,6 +56,7 @@ export interface HouseholdPanelProps {
     url?: string;
     rotate: { label: string; confirming: boolean; confirmText: string; confirmLabel: string; cancelLabel: string; onClick: () => void; onConfirm: () => void; onCancel: () => void };
     reopen?: { text: string; label: string; onClick: () => void };
+    invitation: { title: string; text: string; failed: boolean; resend: { label: string; onClick: () => void } };
     closedNote?: string;
   };
   remove?: { label: string; confirming: boolean; confirmText: string; confirmLabel: string; cancelLabel: string; onClick: () => void; onConfirm: () => void; onCancel: () => void };
@@ -69,6 +70,7 @@ export interface HouseholdRowData {
   guests: string;
   invited: string;
   rsvp: { label: string; tone: Tone };
+  invitation: { label: string; tone: Tone };
   openLabel: string;
   highlight: boolean;
   loading: boolean;

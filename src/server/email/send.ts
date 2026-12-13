@@ -2,7 +2,7 @@ import "server-only";
 import { EmailMessage } from "../models/EmailMessage";
 
 interface SendInput {
-  type: "password_reset" | "member_invite" | "task_assigned" | "rsvp_confirmation";
+  type: "password_reset" | "member_invite" | "task_assigned" | "rsvp_confirmation" | "invitation";
   to: string;
   subject: string;
   html: string;

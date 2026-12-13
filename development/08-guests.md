@@ -42,5 +42,11 @@ Built 12–13 Dec 2026 on `feature/guests`. PRD sections 7, 8.5 and 9; Database 
 ## Checks
 
 - Type check, lint and production build clean.
-- `e2e/guests.mjs`: 101 of 101 after the review fixes. Earlier suites still pass: events 88, tasks 74, members 51, onboarding 17.
+- `e2e/guests.mjs`: 107 of 107 after the review fixes and the invitation email. Earlier suites still pass: events 88, tasks 74, members 51, onboarding 17.
 - Code review: `code-review/08-guests.md` (1 high, 4 medium, 9 low; all fixed except one low left by design).
+
+## Invitation email (added 13 Dec 2026)
+
+- Email is required. Adding a household emails its invitation straight away (couple, dates, only its events, deadline, private link); there is no separate send step.
+- The outcome shows in the list (Sent / Could not send) and the panel, which has Send invitation again. Making a new link emails the new link. Status is stored in households.invitation without changing the version. 100 invitation emails a day per wedding.
+- WhatsApp sharing moves to V2 (PRD 8.4).

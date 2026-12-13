@@ -29,6 +29,13 @@ const householdSchema = new Schema(
       reopenedAt: Date,
       note: { type: String, trim: true, maxlength: RSVP_NOTE_MAX, default: "" },
     },
+    /** The invitation email (PRD 8.3): sent automatically when the household is added. */
+    invitation: {
+      status: { type: String, enum: ["not_sent", "sent", "failed"], default: "not_sent" },
+      lastSentAt: Date,
+      lastAttemptAt: Date,
+      attempts: { type: Number, default: 0 },
+    },
     notes: { type: String, trim: true, maxlength: HOUSEHOLD_NOTES_MAX, default: "" },
     createdBy: { type: Schema.Types.ObjectId, ref: "User", required: true },
     updatedBy: { type: Schema.Types.ObjectId, ref: "User" },

@@ -148,7 +148,7 @@ A task in responses: `{ id, title, description, status, priority, deadline, even
 | --- | --- | --- | --- |
 | GET | `W/households` | guests.view | List. Filters: `rsvpStatus` (`not_responded`, `responded`, `declined`), `eventId`, `search` |
 | GET | `W/households` | guests.view | One page of households with the RSVP totals and the wedding's events. Query: `rsvpStatus`, `eventId`, `search`, `page` (50 per page; this list uses page numbers, not cursors, because it comes with totals) |
-| POST | `W/households` | guests.create | Create with primary guest. Body: `{ displayName, primaryGuestName, invitedEventIds, email?, phone?, notes? }`; 201 `{ household, link }`. Up to 1,000 households per wedding |
+| POST | `W/households` | guests.create | Create with primary guest and email the invitation straight away. Body: `{ displayName, primaryGuestName, email, invitedEventIds, phone?, notes? }`; 201 `{ household, link, invitation: { sent, reason? } }`. Up to 1,000 households per wedding |
 | GET | `H` | guests.view | Household with guests, attendance and email history summary |
 | PATCH | `H` | guests.edit | Edit name, contact, invited events, notes. Body must include `version` (the household's `version` from the last read); 409 `edited_elsewhere` if it changed since |
 | DELETE | `H` | guests.delete | Delete household and its guests |
@@ -166,9 +166,9 @@ A task in responses: `{ id, title, description, status, priority, deadline, even
 
 | Method | Path | Permission | Purpose |
 | --- | --- | --- | --- |
-| POST | `H/invitation/send` | guests.send | Email this household's invitation |
+| POST | `H/invitation/send` | guests.send | Email this household's invitation again (it is sent automatically when the household is created). Returns `{ household, invitation: { sent, reason? } }`; `reason`: `failed`, `daily_limit`, `link_unreadable` |
 | POST | `W/invitations/send` | guests.send | Bulk email. Body: `{ householdIds: [] }`; returns per-household result and remaining daily quota |
-| GET | `H/whatsapp-link` | guests.send | Returns the `wa.me` URL with the prefilled message and records "WhatsApp share opened". Never marks anything as sent |
+| GET | `H/whatsapp-link` (V2) | guests.send | Returns the `wa.me` URL with the prefilled message and records "WhatsApp share opened". Never marks anything as sent |
 | POST | `H/reminders` | guests.send | Email a reminder with the original link; 409 if the household already responded |
 | POST | `W/reminders` | guests.send | Bulk reminders. Body: `{ householdIds: [] }`; responded households are skipped and listed in the response |
 

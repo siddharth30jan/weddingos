@@ -9,7 +9,7 @@ import { useEffect, useState } from "react";
 import { GUEST_NAME_MAX, HOUSEHOLD_NAME_MAX, HOUSEHOLD_NOTES_MAX, MAX_GUESTS_PER_HOUSEHOLD } from "@/lib/guestRules";
 import { routes } from "@/lib/routes";
 import { ApiError, NetworkError } from "@/services/api/errors";
-import { guestsService, type GuestsList, type HouseholdDetail, type ListFilters, type RsvpStatus } from "@/services/guests";
+import { guestsService, type GuestsList, type HouseholdDetail, type InvitationSend, type ListFilters, type RsvpStatus } from "@/services/guests";
 import { GuestsView } from "@/presentation/guests/GuestsView";
 import type { HouseholdPanelProps, Tone } from "@/presentation/guests/types";
 import type { Notice } from "@/presentation/events/types";
@@ -52,6 +52,14 @@ function unsaved(panel: Panel): boolean {
     v.invitedEventIds.slice().sort().join() !== h.invitedEventIds.slice().sort().join() ||
     Boolean(panel.addName.trim())
   );
+}
+
+/** Why an invitation email didn't go out, in words for the notice. */
+function notSentReason(result: InvitationSend): string {
+  if (result.sent) return "";
+  if (result.reason === "daily_limit") return c.errors.dailyLimit;
+  if (result.reason === "link_unreadable") return c.errors.linkUnreadable;
+  return c.errors.sendFailed;
 }
 
 const valuesOf = (h: HouseholdDetail): HouseholdFormValues => ({
@@ -278,7 +286,7 @@ export function GuestsContainer({
     setBusy(true);
     setProblem(undefined);
     try {
-      const { household, link } = await guestsService.create(weddingId, {
+      const { household, link, invitation } = await guestsService.create(weddingId, {
         displayName: v.displayName.trim(),
         primaryGuestName: v.primaryGuestName.trim(),
         email: v.email.trim(),
@@ -288,7 +296,7 @@ export function GuestsContainer({
       });
       setPanel({ mode: "open", household, values: valuesOf(household), errors: {}, addName: "", link });
       setUrl(household.id);
-      setNotice(c.notice.added(household.displayName));
+      setNotice(invitation.sent ? c.notice.added(household.displayName, household.email) : c.notice.addedNotSent(household.displayName, notSentReason(invitation)));
       setFocus({ key: `created-${Date.now()}`, name: "addGuest" });
       void load(filters);
     } catch (err) {
@@ -353,7 +361,7 @@ export function GuestsContainer({
         ...(panel.mode === "new"
           ? { primaryGuestName: { label: c.panel.primaryGuestName, value: v.primaryGuestName, error: e.primaryGuestName, max: GUEST_NAME_MAX, hint: c.panel.primaryGuestHint } }
           : {}),
-        email: { label: c.panel.email, value: v.email, error: e.email, max: 254, optional: c.panel.optional, hint: c.panel.emailHint, type: "email" },
+        email: { label: c.panel.email, value: v.email, error: e.email, max: 254, hint: c.panel.emailHint, type: "email", autoComplete: "email" },
         phone: { label: c.panel.phone, value: v.phone, error: e.phone, max: 30, optional: c.panel.optional, hint: c.panel.phoneHint, type: "tel" },
         notes: { label: c.panel.notes, value: v.notes, error: e.notes, max: HOUSEHOLD_NOTES_MAX, optional: c.panel.optional, hint: c.panel.notesHint },
       },
@@ -447,11 +455,43 @@ export function GuestsContainer({
             cancelLabel: c.panel.link.cancel,
             onClick: () => setPanel({ ...panel, confirm: "rotate" }),
             onCancel: () => setPanel({ ...panel, confirm: undefined }),
-            onConfirm: () =>
-              change((cur) => guestsService.rotateLink(weddingId, cur.id, cur.version), () => {
-                setNotice({ title: c.panel.link.rotated, body: "" });
-                return {};
-              }),
+            onConfirm: () => {
+              let sent: InvitationSend | undefined;
+              return change(
+                async (cur) => {
+                  const result = await guestsService.rotateLink(weddingId, cur.id, cur.version);
+                  sent = result.invitation;
+                  return result;
+                },
+                (fresh) => {
+                  setNotice(sent?.sent ? { title: c.panel.link.rotatedSent(fresh.email), body: "" } : { title: c.panel.link.rotated, body: sent ? notSentReason(sent) : "" });
+                  return {};
+                },
+              );
+            },
+          },
+          invitation: {
+            title: c.panel.link.invitationTitle,
+            text: c.panel.link.invitationStatus(h.invitation.label, h.email),
+            failed: h.invitation.status === "failed",
+            resend: {
+              label: c.panel.link.resend,
+              onClick: () => {
+                let sent: InvitationSend | undefined;
+                return change(
+                  async (cur) => {
+                    const result = await guestsService.sendInvitation(weddingId, cur.id);
+                    sent = result.invitation;
+                    return result;
+                  },
+                  (fresh) => {
+                    if (sent?.sent) setNotice({ title: c.panel.link.resent(fresh.email), body: "" });
+                    else if (sent) setProblem(notSentReason(sent));
+                    return {};
+                  },
+                );
+              },
+            },
           },
           closedNote: !h.editingOpen && list.display.rsvpDeadline ? c.panel.link.closed(list.display.rsvpDeadline) : undefined,
           reopen: !h.editingOpen
@@ -572,6 +612,7 @@ export function GuestsContainer({
           guests: c.table.guests(h.guestCount, h.attendingCount, answered(h.rsvp.status)),
           invited: h.display.invited,
           rsvp: { label: h.rsvp.label, tone: TONE[h.rsvp.status] },
+          invitation: { label: h.invitation.label, tone: h.invitation.status === "sent" ? "sage" : h.invitation.status === "failed" ? "terracotta" : "sand" },
           openLabel: c.table.open(h.displayName),
           highlight: panel?.mode === "open" && panel.household.id === h.id,
           loading: loadingRow === h.id,

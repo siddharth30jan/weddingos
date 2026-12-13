@@ -19,6 +19,7 @@ import { Guest, type GuestDoc } from "../models/Guest";
 import { Household, type HouseholdDoc } from "../models/Household";
 import { Wedding } from "../models/Wedding";
 import { formatDay, todayIn } from "../weddings/dates";
+import { sendInvitation, type InvitationSendResult } from "./invite";
 import { decryptToken, invitationUrl, issueLink } from "./link";
 import { dayMonth, toHouseholdDetail, toHouseholdRow, type EventInfo, type HouseholdDetail } from "./present";
 import type { AddGuestInput, CreateHouseholdInput, ListQuery, UpdateGuestInput, UpdateHouseholdInput } from "./schemas";
@@ -198,7 +199,7 @@ function checkEvents(ids: string[], events: EventInfo[]): { ids: Types.ObjectId[
 }
 
 export type CreateHouseholdResult =
-  | { status: "created"; household: HouseholdDetail; link: string }
+  | { status: "created"; household: HouseholdDetail; link: string; invitation: InvitationSendResult }
   | { status: "too_many" }
   | { status: "invalid"; problem: FieldProblem };
 
@@ -245,7 +246,10 @@ export async function createHousehold(wedding: WeddingRef, user: PublicUser, inp
     await log(session, wedding._id, { kind: "user", user }, "created", h, `${user.name} added ${h.displayName} to the guest list`);
     return h.toObject() as unknown as HouseholdDoc;
   });
-  return { status: "created", household: await detail(wedding, doc, events), link: invitationUrl(token) };
+  // After the commit: the household exists even if the email can't go out (it can be sent again).
+  const invitation = await sendInvitation(wedding._id, doc._id, token);
+  const fresh = (await load(wedding, String(doc._id))) ?? doc;
+  return { status: "created", household: await detail(wedding, fresh, events), link: invitationUrl(token), invitation };
 }
 
 export type HouseholdWriteResult =
@@ -495,7 +499,23 @@ export async function rotateLink(wedding: WeddingRef, user: PublicUser, househol
     },
     { invite },
   );
-  return result.status === "updated" ? { ...result, link: invitationUrl(token) } : result;
+  if (result.status !== "updated") return result;
+  // The old link no longer works, so the family gets the new one by email straight away.
+  const invitation = await sendInvitation(wedding._id, new Types.ObjectId(householdId), token);
+  return { ...result, household: (await householdOf(wedding, householdId)) ?? result.household, link: invitationUrl(token), invitation };
+}
+
+/** Emails the household its invitation again (after a failure, or a changed email address). */
+export async function resendInvitation(wedding: WeddingRef, user: PublicUser, householdId: string) {
+  if (!isValidObjectId(householdId)) return null;
+  await connectDb();
+  const h = await load(wedding, householdId);
+  if (!h) return null;
+  const invitation = await sendInvitation(wedding._id, h._id);
+  if (invitation.sent) {
+    await inTransaction((session) => log(session, wedding._id, { kind: "user", user }, "invitation_sent", h, `${user.name} sent ${h.displayName} their invitation again`));
+  }
+  return { invitation, household: (await householdOf(wedding, householdId))! };
 }
 
 /** Sets or clears the wedding's RSVP deadline (a day, inclusive, in the wedding's time zone). */

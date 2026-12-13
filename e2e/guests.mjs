@@ -64,7 +64,7 @@ try {
   check("panel opens with focus on the household name", (await page.evaluate(() => document.activeElement?.id ?? "")).endsWith("-displayName"));
   await main().getByLabel("Household name").fill("");
   await main().getByLabel(/^Email/).fill("not-an-email");
-  await main().getByRole("button", { name: "Add household", exact: true }).click();
+  await main().getByRole("button", { name: "Add and send invitation" }).click();
   check("missing name is flagged", await seen(main().getByText("Enter the household's name")));
   check("missing main contact is flagged", await seen(main().getByText("Enter the main contact's name")));
   check("a bad email is flagged", await seen(main().getByText("Enter an email like name@example.com")));
@@ -73,8 +73,12 @@ try {
   await main().getByLabel(/^Email/).fill(`test+${stamp}rajesh@example.com`);
   await main().getByLabel(/^Mobile number/).fill("+91 98765 43210");
   await main().getByLabel("Haldi", { exact: true }).uncheck();
-  await main().getByRole("button", { name: "Add household", exact: true }).click();
-  check("adding shows a confirmation", await seen(main().getByText("Mr. Sharma & Family added.")));
+  await main().getByRole("button", { name: "Add and send invitation" }).click();
+  check("adding shows a confirmation", await seen(main().getByText(/Mr\. Sharma & Family added/)));
+  // The invitation is emailed straight away. Test addresses are refused by Resend's test mode, so
+  // the attempt is recorded and shown as "Couldn't send" (or "Sent" where email goes through).
+  const invites = await db.collection("emailmessages").countDocuments({ type: "invitation", weddingId: oid(weddingId) });
+  check("adding emails the invitation straight away", invites === 1, String(invites));
   check("the new household's link is shown", await seen(main().getByText(/\/i\/[A-Za-z0-9_-]{40,}/)));
   const link = (await main().getByText(/\/i\/[A-Za-z0-9_-]{40,}/).first().innerText()).trim();
   const token = tokenOf(link);
@@ -88,8 +92,13 @@ try {
   const copied = (await (await page.request.get(`${H}/invite-link`)).json()).data.link;
   check("the couple can fetch the same link again", copied === link);
 
+  const listed = (await (await page.request.get(`${W}/households`)).json()).data.households[0];
+  check("the list shows the invitation's state", ["sent", "failed"].includes(listed.invitation.status) && /^(Sent|Couldn't send)/.test(listed.invitation.label), listed.invitation.label);
+  check("email is required (422)", (await page.request.post(`${W}/households`, { data: { displayName: "No Email", primaryGuestName: "X", invitedEventIds: [sangeet.id] } })).status() === 422);
+  check("email can't be cleared (422)", (await page.request.patch(`${W}/households/${sharma.id}`, { data: { version: sharma.version, email: "" } })).status() === 422);
+
   // A second household for the cross-household checks.
-  const iyers = (await (await page.request.post(`${W}/households`, { data: { displayName: "The Iyers", primaryGuestName: "Priya Iyer", invitedEventIds: [haldi.id] } })).json()).data;
+  const iyers = (await (await page.request.post(`${W}/households`, { data: { displayName: "The Iyers", primaryGuestName: "Priya Iyer", email: `test+${stamp}iyer@example.com`, invitedEventIds: [haldi.id] } })).json()).data;
   const iyerToken = tokenOf(iyers.link);
 
   // A family the couple answered for only in part is still waiting for a reply.
@@ -221,7 +230,11 @@ try {
   await page.reload();
   await main().getByRole("button", { name: "Make a new link" }).click();
   await main().getByRole("group", { name: "Make a new link" }).getByRole("button", { name: "Make a new link" }).click();
-  check("making a new link confirms", await seen(main().getByText("New link made. The old one no longer works.")));
+  check("making a new link confirms", await seen(main().getByText(/New link made/)));
+  check("the new link is emailed to the family", (await db.collection("emailmessages").countDocuments({ type: "invitation", householdId: oid(sharma.id) })) === 2);
+  await main().getByRole("button", { name: "Send invitation again" }).click();
+  await page.waitForTimeout(1500);
+  check("'Send invitation again' sends it", (await db.collection("emailmessages").countDocuments({ type: "invitation", householdId: oid(sharma.id) })) === 3);
   await guest.goto(link);
   check("the old link shows 'doesn't work'", await seen(guest.getByRole("heading", { name: "This invitation link doesn't work" })));
   check("…without any wedding details", !(await guest.locator("main").innerText()).includes("Sunaina"));
@@ -247,7 +260,7 @@ try {
 
   // Permissions and isolation.
   const mW = (path = "") => `${W}${path}`;
-  check("a member can add a household (201)", (await mpage.request.post(mW("/households"), { data: { displayName: "The Fernandes family", primaryGuestName: "Joe Fernandes", invitedEventIds: [sangeet.id] } })).status() === 201);
+  check("a member can add a household (201)", (await mpage.request.post(mW("/households"), { data: { displayName: "The Fernandes family", primaryGuestName: "Joe Fernandes", email: `test+${stamp}joe@example.com`, invitedEventIds: [sangeet.id] } })).status() === 201);
   check("a member can't delete a household (403)", (await mpage.request.delete(mW(`/households/${sharma.id}`))).status() === 403);
   check("a member can't export (403)", (await mpage.request.get(mW("/guests/export"))).status() === 403);
   check("a member can't set the deadline (403)", (await mpage.request.patch(W, { data: { rsvpDeadline: null } })).status() === 403);
@@ -263,7 +276,7 @@ try {
   check("an unknown event is refused (422)", (await page.request.patch(H, { data: { version: (await (await page.request.get(H)).json()).data.household.version, invitedEventIds: [new mongoose.Types.ObjectId().toString()] } })).status() === 422);
 
   // CSV export.
-  await page.request.post(`${W}/households`, { data: { displayName: "=HYPERLINK(\"x\")", primaryGuestName: "+Danger", invitedEventIds: [haldi.id] } });
+  await page.request.post(`${W}/households`, { data: { displayName: "=HYPERLINK(\"x\")", primaryGuestName: "+Danger", email: `test+${stamp}x@example.com`, invitedEventIds: [haldi.id] } });
   const csvRes = await page.request.get(`${W}/guests/export`);
   const csv = await csvRes.text();
   check("export is a CSV download", csvRes.headers()["content-type"]?.startsWith("text/csv") && csvRes.headers()["content-disposition"]?.includes("attachment"));

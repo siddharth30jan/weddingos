@@ -28,6 +28,7 @@ export const guestsService: GuestsService = {
     apiRequest<One>("DELETE", `${h(weddingId, id)}/guests/${encodeURIComponent(guestId)}?${new URLSearchParams({ version }).toString()}`),
   reopen: (weddingId, id, version) => apiRequest<One>("POST", `${h(weddingId, id)}/rsvp/reopen`, { version }),
   link: (weddingId, id) => apiRequest("GET", `${h(weddingId, id)}/invite-link`),
+  sendInvitation: (weddingId, id) => apiRequest("POST", `${h(weddingId, id)}/invitation/send`),
   rotateLink: (weddingId, id, version) => apiRequest("POST", `${h(weddingId, id)}/invite-link/rotate`, { version }),
   setDeadline: (weddingId, day) => apiRequest<void>("PATCH", w(weddingId), { rsvpDeadline: day }),
   exportUrl: (weddingId) => `/api/v1${w(weddingId)}/guests/export`,

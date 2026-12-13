@@ -77,8 +77,18 @@ export function toHouseholdRow(h: HouseholdDoc, guests: GuestDoc[], events: Even
     attendingCount: guests.filter((g) => g.attendance.some((a) => a.status === "attending")).length,
     rsvp: { status, label: RSVP_LABEL[status] },
     version: h.updatedAt ? new Date(h.updatedAt).toISOString() : "",
+    invitation: invitationOf(h),
     display: { invited: invitedLabel(ids, events) },
   };
+}
+
+/** The invitation email's state, as the list and panel show it. */
+function invitationOf(h: HouseholdDoc) {
+  const status = (h.invitation?.status ?? "not_sent") as "not_sent" | "sent" | "failed";
+  const at = status === "sent" ? h.invitation?.lastSentAt : h.invitation?.lastAttemptAt;
+  const day = at ? `${at.getUTCDate()} ${SHORT_MONTHS[at.getUTCMonth()]}` : "";
+  const label = status === "sent" ? `Sent ${day}` : status === "failed" ? "Couldn't send" : "Not sent";
+  return { status, label };
 }
 
 /** A household opened in the dashboard: the row plus its people and RSVP details. */

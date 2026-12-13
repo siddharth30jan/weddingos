@@ -26,7 +26,10 @@ export async function GET(request: NextRequest, { params }: Ctx) {
   }
 }
 
-/** POST …/households (API 6.1): a household, its main contact and its private link. 201 `{ household, link }`. */
+/**
+ * POST …/households (API 6.1): a household, its main contact and its private link; the invitation
+ * is emailed straight away (PRD 8.3). 201 `{ household, link, invitation: { sent, reason? } }`.
+ */
 export async function POST(request: NextRequest, { params }: Ctx) {
   const { weddingId } = await params;
   try {
@@ -41,7 +44,7 @@ export async function POST(request: NextRequest, { params }: Ctx) {
       return fail(422, "validation_error", "Some fields need attention", { details: { [result.problem.field]: result.problem.message } });
     }
     if (result.status === "too_many") return fail(409, "too_many_households", `A wedding can have up to ${MAX_HOUSEHOLDS} households`);
-    return ok({ household: result.household, link: result.link }, 201);
+    return ok({ household: result.household, link: result.link, invitation: result.invitation }, 201);
   } catch (err) {
     return serverError(err, "households:create");
   }

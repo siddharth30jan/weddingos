@@ -18,6 +18,8 @@ WeddingOS V1 is a multi-user wedding planning platform; v1.3 removes accommodati
 | Communication | Email with retries | Email sends and reminders are user-triggered; failed sends are retried by the user, not automatically |
 | Cost constraint | Not stated | V1 is built and tested entirely on free tiers of its services |
 
+**Update, 13 Dec 2026 (invitations):** adding a household emails that family its invitation straight away, so the primary recipient's email is required. There is no separate "send" step; "Send invitation again" retries a failed send or re-sends after an email change. WhatsApp sharing moves to V2: in V1 invitations go by email only (Sections 7.2, 8.3, 8.4).
+
 **Update, 13 Dec 2026:** in the Gallery section, the bride and groom type a photographer's email address and WeddingOS emails the photographer an upload link (no sign-in, full original quality). Only the couple can do this; members never see it. Photographer links can't be switched off in V1; revoking them is deferred to V2 (Sections 12.1, 12.3 and 16). Live-stream links also show on the invitation page of every household invited to that event, whatever they replied (Section 13.2).
 
 **Update, 12 Dec 2026:** the guest upload QR code is removed from V1. Instead, the morning after each event, every household with at least one guest attending it gets a "Share your photos" email whose button opens their own upload page, with no sign-in (Sections 8.2, 12.1 and 14).
@@ -46,7 +48,7 @@ WeddingOS is the single source of truth for the wedding.
 3. Minimal friction for guests: no guest accounts.
 4. Event-centric planning.
 5. Transparent, purely informational financial tracking.
-6. Email as the system-managed channel; WhatsApp only as user-initiated sharing.
+6. Email as the only invitation channel in V1; WhatsApp sharing is deferred to V2.
 7. Architecture that scales across weddings of different sizes.
 8. Zero running cost during V1 build and testing.
 
@@ -59,7 +61,7 @@ V1 has eleven modules. Accommodation Management, listed in v1.2, is removed.
 3. Event Management.
 4. Task and Collaboration Management.
 5. Guest Management.
-6. Digital Wedding Invitations (including WhatsApp sharing).
+6. Digital Wedding Invitations (by email; WhatsApp sharing in V2).
 7. RSVP Management (including reminders).
 8. Budget Management.
 9. Vendor Discovery and Management.
@@ -121,7 +123,7 @@ What a member can do:
 | Overview and timeline | View | |
 | Events | View, create, edit | Delete (and the cancellation emails it sends) |
 | Tasks | View, create and edit any task, including its status | Delete, assign and reassign |
-| Guests and Invitations | View, add and edit households, send via WhatsApp | Delete households, design and publish the invitation, send reminders, export CSV |
+| Guests and Invitations | View, add and edit households (which emails their invitation), send an invitation again | Delete households, design and publish the invitation, send reminders, export CSV |
 | Budget | Nothing (section hidden) | Everything |
 | Vendors | View, add, edit, shortlist | Delete, record payments |
 | Gallery | View, upload | Delete media, manage upload links |
@@ -218,7 +220,7 @@ Invitations go to households. One primary recipient (for example "Mr. Sharma and
 
 ### 7.2 Household records
 
-- One primary recipient, with email address (required for email invitations) and optional mobile/WhatsApp number.
+- One primary recipient, with a required email address (the invitation is emailed there as soon as the household is added) and an optional mobile number.
 - Accompanying guest records, added by the host or by the household through the RSVP.
 - Event-wise invitation and attendance.
 - No product-imposed maximum on accompanying guests; technical safeguards block abusive or invalid submissions.
@@ -239,9 +241,11 @@ The couple selects a theme, enters and customizes wedding details, previews the 
 
 ### 8.3 Email distribution
 
-Invitations are sent to the primary recipient's email by WeddingOS. Each send records delivery status (sent, delivered, bounced, failed). Failed sends are visible and can be retried by the user.
+Adding a household sends its invitation to the primary recipient's email straight away; there is no separate send step. The email shows the couple, the dates, only the events that household is invited to, the RSVP deadline and the household's private link. Each send records its status (sent or failed, then delivered or bounced once delivery tracking is added), shown as the household's "Invitation" column. A failed send is visible and can be retried with **Send invitation again**, which is also how to re-send after the email address changes. Making a new link emails the new link straight away. Invitation emails count towards the 100-a-day email allowance.
 
-### 8.4 WhatsApp sharing (user-initiated)
+### 8.4 WhatsApp sharing (user-initiated) — deferred to V2
+
+Decided 13 Dec 2026: V1 sends invitations by email only. The flow below is kept for V2.
 
 1. A member opens a household in Guests and Invitations and clicks **Send via WhatsApp**.
 2. WeddingOS builds a prefilled message containing the household's own invitation URL.
@@ -399,7 +403,7 @@ Each send records delivery status (sent, delivered, bounced, failed). Failed sen
 | Channel | V1 scope |
 | --- | --- |
 | Email | System-managed sending with delivery tracking |
-| WhatsApp invitations | User-initiated sharing handoff only |
+| WhatsApp invitations | Deferred to V2 (user-initiated sharing handoff only) |
 | WhatsApp reminders | Not included |
 | WhatsApp Business API | Not included |
 | Instagram | Not included |
@@ -491,7 +495,7 @@ V1 is built and tested on free tiers of every service it uses. Free-tier limits 
 12. Advanced seating arrangements.
 13. Advanced AI planning assistance.
 
-User-initiated WhatsApp invitation sharing (Section 8.4) is included in V1.
+User-initiated WhatsApp invitation sharing (Section 8.4) is deferred to V2; V1 invitations go by email only.
 
 ## 19. V1 acceptance criteria
 
@@ -517,7 +521,7 @@ User-initiated WhatsApp invitation sharing (Section 8.4) is included in V1.
 
 - [ ] Households are created with a primary recipient and a unique token.
 - [ ] Invitations are emailed, with delivery status recorded and failures retryable.
-- [ ] WhatsApp opens with a prefilled message and the correct household link; the user sends it manually; no delivery is claimed.
+- [ ] Adding a household emails its invitation with the correct household link and only its events; a failed send can be sent again.
 - [ ] Recipients add accompanying guests without a fixed cap and submit event-wise RSVPs.
 - [ ] Recipients change responses until the deadline.
 - [ ] The couple sees attendance per event, pending and declined households.
@@ -560,7 +564,7 @@ User-initiated WhatsApp invitation sharing (Section 8.4) is included in V1.
 | 1 | Authentication (sign up, sign in, password reset), workspace and permissions |
 | 2 | Dashboard and event management |
 | 3 | Task and collaboration management |
-| 4 | Guests, invitations, WhatsApp sharing, RSVP and reminders |
+| 4 | Guests, invitations by email, RSVP and reminders |
 | 5 | Budget management |
 | 6 | Vendor discovery and management |
 | 7 | Gallery, uploads (photographer, couple, guest) and media, photo request emails |

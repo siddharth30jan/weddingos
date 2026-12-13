@@ -18,7 +18,8 @@ export function validateHousehold(v: HouseholdFormValues, isNew: boolean): Parti
   const errors: Partial<Record<keyof HouseholdFormValues, string>> = {};
   if (!v.displayName.trim()) errors.displayName = e.displayName;
   if (isNew && !v.primaryGuestName.trim()) errors.primaryGuestName = e.primaryGuestName;
-  if (v.email.trim() && !EMAIL.test(v.email.trim())) errors.email = e.email;
+  if (!v.email.trim()) errors.email = e.emailMissing;
+  else if (!EMAIL.test(v.email.trim())) errors.email = e.email;
   if (normalisePhone(v.phone) === null) errors.phone = e.phone;
   if (!v.invitedEventIds.length) errors.invitedEventIds = e.events;
   return errors;

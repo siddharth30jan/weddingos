@@ -136,7 +136,7 @@ Permissions come from the role, defined once in code (`MEMBER_PERMISSIONS`), not
 | --- | --- | --- |
 | Events | view, create, edit | delete |
 | Tasks | view, create, edit | delete, assign |
-| Guests and Invitations | view, create, edit, send (WhatsApp share) | delete, publish invitation, reminders, export |
+| Guests and Invitations | view, create (sends the invitation email), edit, send again | delete, publish invitation, reminders, export |
 | Budget | none | view, edit |
 | Vendors | view, create, edit | delete, payments |
 | Gallery | view, upload | delete, manage links |
@@ -252,7 +252,9 @@ Plain CRUD through the REST API. Deleting an event sends an event-cancelled emai
 - After the wedding's RSVP deadline, guest-side writes are rejected unless the couple has reopened that household.
 - CSV export is generated on request from the guest list query.
 
-### 9.4 Invitations and WhatsApp
+### 9.4 Invitations
+
+- Creating a household commits it, then emails its invitation (Resend) with the household's link; the outcome is stored in `households.invitation` without changing the household's version. "Send invitation again" and "Make a new link" send it again. WhatsApp sharing (below) is deferred to V2.
 
 - The invitation page renders the chosen theme (one of three React components) with the household's data.
 - WhatsApp share builds `https://wa.me/{digits}?text={encoded message}` when a number is stored, or `https://wa.me/?text={encoded message}` to open the contact picker. It opens in a new tab/app; the button never marks anything as sent. A Copy link fallback is always shown. An optional ActivityLog entry records "WhatsApp share opened".

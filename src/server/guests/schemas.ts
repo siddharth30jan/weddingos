@@ -50,7 +50,8 @@ export const createHouseholdSchema = z
   .object({
     displayName,
     primaryGuestName: guestName,
-    email: email.default(""),
+    // Required: the invitation is emailed as soon as the household is added (PRD 8.3).
+    email: email.refine((v) => v !== "", "Enter their email so we can send the invitation"),
     phone: phone.default(""),
     invitedEventIds: eventIds.min(1, "Pick at least one event"),
     notes: z.string().trim().max(HOUSEHOLD_NOTES_MAX, `Use ${HOUSEHOLD_NOTES_MAX} characters or fewer`).default(""),
@@ -62,7 +63,7 @@ export const updateHouseholdSchema = z
   .object({
     version,
     displayName: displayName.optional(),
-    email: email.optional(),
+    email: email.refine((v) => v !== "", "Enter their email so we can send the invitation").optional(),
     phone: phone.optional(),
     invitedEventIds: eventIds.min(1, "Pick at least one event").optional(),
     notes: z.string().trim().max(HOUSEHOLD_NOTES_MAX, `Use ${HOUSEHOLD_NOTES_MAX} characters or fewer`).optional(),

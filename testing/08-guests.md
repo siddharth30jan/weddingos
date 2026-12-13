@@ -7,7 +7,7 @@ Run on 13 Dec 2026 in the Codespace against a production build (`npm run build`,
 | Type check (`tsc --noEmit`) | 0 errors |
 | Lint | 0 errors, 0 warnings |
 | Production build | Passes |
-| `e2e/guests.mjs` | **101 / 101** |
+| `e2e/guests.mjs` | **107 / 107** |
 | `e2e/events.mjs` | 88 / 88 |
 | `e2e/tasks.mjs` | 74 / 74 |
 | `e2e/members.mjs` | 51 / 51 |
@@ -29,3 +29,5 @@ Run on 13 Dec 2026 in the Codespace against a production build (`npm run build`,
 - **Household removed:** its people are gone and its link stops working.
 - **Layout:** no horizontal scroll at 390 px on the three guest screens and the dashboard list and panel; screenshots in `e2e/screenshots/guests/`.
 - **Activity log:** creates, submits, changes, new links, reopens and deletes, including entries by the family.
+
+- **Invitation email:** sent when a household is added, shown in the list, sent again with the button and with a new link; email required (422 without, and it cannot be cleared).

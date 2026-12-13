@@ -113,3 +113,53 @@ ${declined ? `<p>Thank you for letting ${escape(couple)} know you can't make it.
 </div>`;
   return { subject, text, html };
 }
+
+/** PRD 8.2–8.3: the household's invitation, with only its own events and its private link. */
+export function invitationEmail({
+  household,
+  couple,
+  dates,
+  city,
+  events,
+  link,
+  deadline,
+}: {
+  household: string;
+  couple: string;
+  /** "20 – 22 February 2027" */
+  dates: string;
+  city: string;
+  events: { name: string; when: string; venue: string }[];
+  link: string;
+  /** "31 January", or null without a deadline. */
+  deadline: string | null;
+}) {
+  const oneLine = (s: string) => s.replace(/\s+/g, " ").trim();
+  const name = oneLine(household);
+  const where = city ? ` · ${oneLine(city)}` : "";
+  const subject = `${oneLine(couple)} invite you to their wedding`;
+  const reply = deadline ? `Please reply by ${deadline}.` : "Please let us know who's coming.";
+  const text = `Dear ${name},\n\n${oneLine(couple)} request the pleasure of your company.\n${dates}${where}\n\nYou're invited to:\n${events
+    .map((e) => `- ${e.name}: ${e.when}${e.venue ? `, ${e.venue}` : ""}`)
+    .join("\n")}\n\n${reply} Open your invitation and RSVP here:\n${link}\n\nThis link is just for your family; no sign-in needed.\n\nWeddingOS`;
+  const rows = events
+    .map(
+      (e) =>
+        `<tr><td style="padding:10px 0;border-top:1px solid #E2D8C6"><strong>${escape(e.name)}</strong><br><span style="color:#4A473C;font-size:14px">${escape(e.when)}${e.venue ? ` · ${escape(e.venue)}` : ""}</span></td></tr>`,
+    )
+    .join("");
+  const html = `<div style="font-family:Inter,Arial,sans-serif;color:#2B2A24;max-width:480px">
+<div style="background:#4E5B30;color:#FBF8F2;border-radius:20px;padding:28px 22px;text-align:center">
+<p style="margin:0;font-size:12px;letter-spacing:0.2em;color:#D5DCBF">TOGETHER WITH THEIR FAMILIES</p>
+<p style="margin:12px 0 0;font-family:Georgia,serif;font-size:34px;line-height:1.1">${escape(oneLine(couple))}</p>
+<p style="margin:12px 0 0;font-size:13px;letter-spacing:0.12em;color:#D5DCBF">${escape(dates.toUpperCase())}${escape(where.toUpperCase())}</p>
+</div>
+<p style="margin-top:22px">Dear ${escape(name)},</p>
+<p>We would love to have you with us. You're invited to:</p>
+<table style="width:100%;border-collapse:collapse;margin:8px 0 16px">${rows}</table>
+<p style="color:#4A473C;font-size:14px">${escape(reply)}</p>
+<p><a href="${escape(link)}" style="display:inline-block;background:#4E5B30;color:#fff;padding:13px 24px;border-radius:999px;text-decoration:none;font-weight:600">Open your invitation and RSVP</a></p>
+<p style="color:#4A473C;font-size:14px">This link is just for your family; no sign-in needed. WeddingOS</p>
+</div>`;
+  return { subject, text, html };
+}

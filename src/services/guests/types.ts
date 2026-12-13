@@ -21,9 +21,13 @@ export interface HouseholdRow {
   guestCount: number;
   attendingCount: number;
   rsvp: { status: RsvpStatus; label: string };
+  /** The invitation email: sent automatically when the household is added. */
+  invitation: { status: "not_sent" | "sent" | "failed"; label: string };
   version: string;
   display: { invited: string };
 }
+
+export type InvitationSend = { sent: true } | { sent: false; reason: "failed" | "daily_limit" | "no_email" | "link_unreadable" };
 
 export interface HouseholdDetail extends HouseholdRow {
   notes: string;
@@ -94,7 +98,8 @@ export interface RsvpInput {
 export interface GuestsService {
   list(weddingId: string, filters: ListFilters): Promise<GuestsList>;
   get(weddingId: string, householdId: string): Promise<{ household: HouseholdDetail }>;
-  create(weddingId: string, input: HouseholdInput): Promise<{ household: HouseholdDetail; link: string }>;
+  create(weddingId: string, input: HouseholdInput): Promise<{ household: HouseholdDetail; link: string; invitation: InvitationSend }>;
+  sendInvitation(weddingId: string, householdId: string): Promise<{ household: HouseholdDetail; invitation: InvitationSend }>;
   update(weddingId: string, householdId: string, input: Partial<Omit<HouseholdInput, "primaryGuestName">> & { version: string }): Promise<{ household: HouseholdDetail }>;
   remove(weddingId: string, householdId: string): Promise<void>;
   addGuest(weddingId: string, householdId: string, input: { version: string; name: string; notes: string }): Promise<{ household: HouseholdDetail }>;
@@ -107,7 +112,7 @@ export interface GuestsService {
   removeGuest(weddingId: string, householdId: string, guestId: string, version: string): Promise<{ household: HouseholdDetail }>;
   reopen(weddingId: string, householdId: string, version: string): Promise<{ household: HouseholdDetail }>;
   link(weddingId: string, householdId: string): Promise<{ link: string | null }>;
-  rotateLink(weddingId: string, householdId: string, version: string): Promise<{ household: HouseholdDetail; link: string }>;
+  rotateLink(weddingId: string, householdId: string, version: string): Promise<{ household: HouseholdDetail; link: string; invitation: InvitationSend }>;
   setDeadline(weddingId: string, day: string | null): Promise<void>;
   exportUrl(weddingId: string): string;
   invitation(token: string): Promise<{ invitation: Invitation }>;

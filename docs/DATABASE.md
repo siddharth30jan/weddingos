@@ -185,11 +185,12 @@ One document per invited household; it owns the invitation link and the househol
 | displayName | String | Required, e.g. "Mr. Sharma and Family" |
 | nameLower | String | Lowercased `displayName` for search |
 | email | String | Primary recipient's email, lowercased; needed for email invites |
-| phone | String | Optional, E.164 digits for WhatsApp |
+| phone | String | Optional, E.164 digits (for WhatsApp sharing in V2) |
 | invitedEventIds | [ObjectId → events] | Which events this household is invited to |
 | invite | { tokenHash, tokenEnc, issuedAt } | `tokenHash` unique across all households. Making a new link replaces all three, so the old link stops working |
 | rsvp | { status, firstRespondedAt, lastRespondedAt, reopenedAt, note } | `status` is worked out from the guests: anyone attending → `responded`; anyone still `pending` → `not_responded`; everyone answered no → `declined`. `reopenedAt` is cleared when the deadline changes |
-| emailSummary | { invitationSentAt, invitationStatus, reminderCount, lastReminderAt } | Denormalized from `emailMessages` for fast lists |
+| invitation | { status, lastSentAt, lastAttemptAt, attempts } | The invitation email: `status` `not_sent` \| `sent` \| `failed`. Updated without changing the household's version |
+| emailSummary | { reminderCount, lastReminderAt } | Added with reminders; denormalized from `emailMessages` for fast lists |
 | notes | String | Host-only |
 | createdBy | ObjectId → users | |
 
