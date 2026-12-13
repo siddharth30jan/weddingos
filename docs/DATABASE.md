@@ -187,8 +187,8 @@ One document per invited household; it owns the invitation link and the househol
 | email | String | Primary recipient's email, lowercased; needed for email invites |
 | phone | String | Optional, E.164 digits for WhatsApp |
 | invitedEventIds | [ObjectId → events] | Which events this household is invited to |
-| invite | { tokenHash, tokenEnc, issuedAt, revokedAt } | `tokenHash` unique across all households |
-| rsvp | { status, firstRespondedAt, lastRespondedAt, reopenedAt } | `status`: `not_responded` \| `responded` \| `declined` |
+| invite | { tokenHash, tokenEnc, issuedAt } | `tokenHash` unique across all households. Making a new link replaces all three, so the old link stops working |
+| rsvp | { status, firstRespondedAt, lastRespondedAt, reopenedAt, note } | `status` is worked out from the guests: anyone attending → `responded`; anyone still `pending` → `not_responded`; everyone answered no → `declined`. `reopenedAt` is cleared when the deadline changes |
 | emailSummary | { invitationSentAt, invitationStatus, reminderCount, lastReminderAt } | Denormalized from `emailMessages` for fast lists |
 | notes | String | Host-only |
 | createdBy | ObjectId → users | |
@@ -205,18 +205,17 @@ One document per person, including the primary recipient. Attendance is embedded
 | householdId | ObjectId → households | Required |
 | name | String | Required, up to 80 chars |
 | isPrimary | Boolean | Exactly one per household |
-| ageGroup | `adult` \| `child` | Optional |
 | notes | String | Optional (e.g. dietary needs) |
 | addedBy | `host` \| `guest` | Who created the record |
 | attendance | [{ eventId, status, updatedAt }] | One entry per invited event; `status`: `attending` \| `not_attending` \| `pending` |
 
 Caps: 50 guests per household per RSVP submission (abuse safeguard, configurable).
 
-Indexes: `{ weddingId: 1, householdId: 1 }` · `{ weddingId: 1, attendance.eventId: 1, attendance.status: 1 }` (per-event headcounts).
+Indexes: `{ householdId: 1 }` (a household's people) · `{ weddingId: 1, householdId: 1 }` · `{ weddingId: 1, attendance.eventId: 1, attendance.status: 1 }` (per-event headcounts).
 
 ### 6.3 How an RSVP is saved
 
-In one transaction: replace the household's guest documents' attendance (insert added guests, delete removed guest-added ones, update the rest), set `households.rsvp`, and write an activity entry. The confirmation email is sent after the commit.
+In one transaction: claim the household's `version` (a stale one is refused), replace the guests' attendance (insert added people, delete removed ones, whoever added them, except the main contact, and update the rest), set `households.rsvp`, and write an activity entry. The confirmation email is sent after the commit.
 
 ## 7. emailMessages
 
@@ -225,12 +224,12 @@ Every email the system sends is one document: invitations, reminders, RSVP confi
 | Field | Type | Rules |
 | --- | --- | --- |
 | weddingId | ObjectId → weddings | Empty only for password resets |
-| type | `invitation` \| `reminder` \| `rsvp_confirmation` \| `stream_link` \| `member_invite` \| `password_reset` \| `task_assigned` \| `event_cancelled` | Required |
+| type | `invitation` \| `reminder` \| `rsvp_confirmation` \| `stream_link` \| `member_invite` \| `password_reset` \| `task_assigned` \| `event_cancelled` \| `photo_request` \| `photographer_link` | Required |
 | to | String | Recipient email |
 | subject | String | |
 | householdId | ObjectId → households | For invitation, reminder, RSVP, stream and cancellation emails |
 | userId | ObjectId → users | For member invite, reset and task emails |
-| eventId, streamId | ObjectId | For `stream_link` (replaces streamRecipients); `event_cancelled` emails also store `eventName`, since the event no longer exists |
+| eventId, streamId | ObjectId | For `stream_link` (replaces streamRecipients) and `photo_request` (one per household and event); `event_cancelled` emails also store `eventName`, since the event no longer exists |
 | taskId | ObjectId → tasks | For `task_assigned` |
 | status | `queued` \| `sent` \| `delivered` \| `delayed` \| `bounced` \| `complained` \| `failed` | Default `queued` |
 | statusHistory | [{ status, at }] | Embedded, max 10 |
@@ -331,16 +330,17 @@ Indexes: `{ weddingId: 1, status: 1, createdAt: -1 }` (gallery, newest first) ·
 
 ### 10.2 uploadLinks
 
-Photographer links and the wedding's guest QR link, both revocable.
+Photographer upload links. The bride or groom enters the photographer's email and the link is emailed to them. Not revocable in V1 (deferred to V2, so `revokedAt` stays unset). (The guest QR link was removed from V1 on 12 Dec 2026; guests upload through their household link.)
 
 | Field | Type | Rules |
 | --- | --- | --- |
 | weddingId | ObjectId → weddings | Required |
-| kind | `photographer` \| `guest_qr` | One active `guest_qr` per wedding |
-| label | String | e.g. "Studio Lens, Reception" |
+| kind | `photographer` | The only kind in V1 |
+| email | String | The photographer's email, required; the link is sent here |
+| label | String | Optional, e.g. "Studio Lens, Reception" |
 | tokenHash | String | Unique |
-| tokenEnc | String | So the link and QR can be shown again |
-| revokedAt | Date | Revoked links stop working |
+| tokenEnc | String | So the link can be shown again |
+| revokedAt | Date | Reserved for V2 (revoking); never set in V1 |
 | uploadCount | Number | Incremented per finished upload |
 | lastUsedAt | Date | |
 | createdBy | ObjectId → users | |

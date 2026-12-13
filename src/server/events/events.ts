@@ -8,6 +8,7 @@ import { connectDb } from "../db/connect";
 import { ActivityLog } from "../models/ActivityLog";
 import { WeddingEvent, type EventDoc } from "../models/Event";
 import { Task } from "../models/Task";
+import { uninviteEvent } from "../guests/cascade";
 import { Wedding } from "../models/Wedding";
 import { todayIn } from "../weddings/dates";
 import type { CreateEventInput, UpdateEventInput } from "./schemas";
@@ -260,9 +261,11 @@ export async function deleteEvent(wedding: WeddingRef, user: PublicUser, eventId
     const doc = (await WeddingEvent.findOneAndDelete({ _id: eventId, weddingId: wedding._id }, { session }).lean()) as EventDoc | null;
     if (!doc) return false;
     await Wedding.updateOne({ _id: wedding._id, eventCount: { $gt: 0 } }, { $inc: { eventCount: -1 } }, { session });
-    // Its tasks stay, without an event. With Guests, Budget, Vendors and the gallery this also
-    // unlinks those, and "event cancelled" emails go out after the commit (Database design 12.2 #4).
+    // Its tasks stay, without an event. Households stop being invited to it and their answers for
+    // it go, so every headcount stays right. With Budget, Vendors and the gallery this also unlinks
+    // those, and "event cancelled" emails go out after the commit (Database design 12.2 #4).
     await Task.updateMany({ weddingId: wedding._id, eventId: doc._id }, { $unset: { eventId: 1 } }, { session });
+    await uninviteEvent(session, wedding._id, doc._id);
     await log(session, wedding._id, user, "deleted", doc, `${user.name} deleted ${doc.name}`);
     return true;
   });

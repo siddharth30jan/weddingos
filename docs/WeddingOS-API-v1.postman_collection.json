@@ -2841,7 +2841,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"kind\": \"photographer\",\n  \"label\": \"Studio Lens, Reception\"\n}",
+              "raw": "{\n  \"email\": \"photographer@example.com\",\n  \"label\": \"Studio Lens, Reception\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2861,40 +2861,6 @@
               }
             }
           ]
-        },
-        {
-          "name": "Create guest QR link",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/weddings/{{weddingId}}/upload-links",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "weddings",
-                "{{weddingId}}",
-                "upload-links"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"kind\": \"guest_qr\",\n  \"label\": \"Guest uploads\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          }
         },
         {
           "name": "Get upload link",
@@ -2928,49 +2894,6 @@
               }
             }
           ]
-        },
-        {
-          "name": "Upload link QR (PNG)",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/weddings/{{weddingId}}/upload-links/{{linkId}}/qr.png",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "weddings",
-                "{{weddingId}}",
-                "upload-links",
-                "{{linkId}}",
-                "qr.png"
-              ]
-            }
-          }
-        },
-        {
-          "name": "Revoke upload link",
-          "request": {
-            "method": "DELETE",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/weddings/{{weddingId}}/upload-links/{{linkId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "weddings",
-                "{{weddingId}}",
-                "upload-links",
-                "{{linkId}}"
-              ]
-            }
-          }
         }
       ]
     },
@@ -3133,66 +3056,6 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"fileName\": \"IMG_2041.jpg\",\n  \"mimeType\": \"image/jpeg\",\n  \"sizeBytes\": 1800000,\n  \"kind\": \"photo\",\n  \"eventId\": \"{{eventId}}\",\n  \"hasThumb\": true\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          }
-        }
-      ]
-    },
-    {
-      "name": "Public - guest QR upload",
-      "item": [
-        {
-          "name": "Open upload page",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/public/guest-uploads/{{qrToken}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "public",
-                "guest-uploads",
-                "{{qrToken}}"
-              ]
-            }
-          }
-        },
-        {
-          "name": "Start QR upload",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/public/guest-uploads/{{qrToken}}/uploads",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "public",
-                "guest-uploads",
-                "{{qrToken}}",
-                "uploads"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"fileName\": \"IMG_2042.jpg\",\n  \"mimeType\": \"image/jpeg\",\n  \"sizeBytes\": 1600000,\n  \"kind\": \"photo\",\n  \"uploaderName\": \"Neha\",\n  \"hasThumb\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3400,10 +3263,6 @@
     },
     {
       "key": "invitationToken",
-      "value": ""
-    },
-    {
-      "key": "qrToken",
       "value": ""
     },
     {

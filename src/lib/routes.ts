@@ -11,6 +11,7 @@ export const routes = {
   events: "/dashboard/events",
   timeline: "/dashboard/events?view=timeline",
   tasks: "/dashboard/tasks",
+  guests: "/dashboard/guests",
 } as const;
 
 /** The Tasks page with a task open, or a new task for an event. */
@@ -25,6 +26,12 @@ export const eventsWithNotice = (kind: "deleted" | "gone", name: string) =>
 /** One event's page; `tab` opens a section other than Overview. */
 export const eventRoute = (eventId: string, tab?: "schedule" | "tasks") =>
   `/dashboard/events/${encodeURIComponent(eventId)}${tab ? `?tab=${tab}` : ""}`;
+
+/** The Guests page with a household open. */
+export const householdRoute = (householdId: string) => `/dashboard/guests?${new URLSearchParams({ household: householdId }).toString()}`;
+
+/** A household's private invitation page (no sign-in). `step` opens the RSVP form. */
+export const invitationRoute = (token: string, step?: "rsvp") => `/i/${encodeURIComponent(token)}${step ? `?step=${step}` : ""}`;
 
 /** The page a member-invite email links to. */
 export const joinRoute = (token: string) => `/join/${encodeURIComponent(token)}`;

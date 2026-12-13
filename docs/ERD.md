@@ -41,12 +41,11 @@ WeddingOS V1 is one Next.js app on Vercel, backed by MongoDB Atlas through Mongo
 | Image compression | browser-image-compression | Open source, runs on the guest's device |
 | Uploads to R2 | AWS SDK v3 S3 client + request presigner | Open source |
 | Collection downloads | client-zip (zip built in the browser) | Open source |
-| QR codes | qrcode | Open source |
 | Testing | Vitest, Playwright | Open source |
 
 ## 2. System architecture
 
-Clients: couple and members (signed-in dashboard), guests (invitation link or QR code), photographer (upload link, no account). All of them talk to one Next.js app on Vercel (server components, REST API under `/api/v1`, Resend webhook and daily cron), and every request passes a session or token check, a permission check and `weddingId` scoping. The app talks to MongoDB Atlas (all app data), Resend (email and delivery webhooks) and Geoapify (vendor search), and signs URLs for Cloudflare R2.
+Clients: couple and members (signed-in dashboard), guests (their household invitation link), photographer (upload link, no account). All of them talk to one Next.js app on Vercel (server components, REST API under `/api/v1`, Resend webhook and daily cron), and every request passes a session or token check, a permission check and `weddingId` scoping. The app talks to MongoDB Atlas (all app data), Resend (email and delivery webhooks) and Geoapify (vendor search), and signs URLs for Cloudflare R2.
 
 Browsers upload and download photos and videos straight from R2 with short-lived signed URLs; all other reads and writes pass through the Next.js app's permission check. WhatsApp and YouTube links open directly in the user's browser or app, outside WeddingOS.
 
@@ -64,7 +63,7 @@ One Next.js App Router project. All data access goes through a versioned REST AP
 | --- | --- | --- |
 | `(auth)` | `/signup`, `/signin`, `/forgot-password`, `/reset-password`, `/join/[inviteToken]` | Anyone |
 | `(app)` | `/w/[weddingId]/overview`, `/events`, `/events/[eventId]`, `/tasks`, `/guests`, `/budget`, `/vendors`, `/gallery`, `/live`, `/members`, `/settings` | Signed-in members of that wedding |
-| `(guest)` | `/i/[householdToken]` (invitation, RSVP, gallery, upload), `/u/[qrToken]` (guest QR upload) | Holders of a valid token |
+| `(guest)` | `/i/[householdToken]` (invitation, RSVP, gallery, upload) | Holders of a valid token |
 | `(photographer)` | `/p/[uploadLinkToken]` | Holder of a valid photographer link |
 | `api` | `/api/v1/*` | Per handler |
 
@@ -163,8 +162,7 @@ Guests and photographers never sign in. Each link carries a random token that gr
 | Token | Scope | What it allows | Storage |
 | --- | --- | --- | --- |
 | Household invitation token | One household | View invitation and its invited events, submit and edit RSVP (until deadline), view gallery, upload guest media (compressed) | SHA-256 hash for lookup + AES-256-GCM encrypted copy so the same link can be re-sent in reminders and WhatsApp |
-| Guest upload QR token | One wedding | Upload guest media (compressed), optionally pick an event. Does not open the gallery or any RSVP | Hash + encrypted copy (shown in invitations) |
-| Photographer upload link | One wedding | Upload full-quality media. No gallery view | Hash + encrypted copy |
+| Photographer upload link | One wedding | Upload full-quality media. No gallery view. Created by the bride or groom from the photographer's email and sent by email; not revocable in V1 (V2) | Hash + encrypted copy |
 
 Rules for all tokens:
 
@@ -234,6 +232,7 @@ Accepted types: JPEG, PNG, WebP, HEIC (photos; HEIC is converted to JPEG before 
 
 - An R2 lifecycle rule aborts unfinished multipart uploads after 7 days.
 - A Vercel cron job (once a day, free) removes MediaAsset records stuck in `uploading` for over 24 hours, and deletes R2 objects for media the couple deleted.
+- The same daily job sends photo request emails: for each event that ended the previous day, every household with at least one guest attending it and an email address gets one "Share your photos" email linking to `/i/[householdToken]` (upload section). An EmailMessage of type `photo_request` per household and event makes it once only, even if the job runs twice.
 
 ## 9. Module engineering notes
 
@@ -257,7 +256,7 @@ Plain CRUD through the REST API. Deleting an event sends an event-cancelled emai
 
 - The invitation page renders the chosen theme (one of three React components) with the household's data.
 - WhatsApp share builds `https://wa.me/{digits}?text={encoded message}` when a number is stored, or `https://wa.me/?text={encoded message}` to open the contact picker. It opens in a new tab/app; the button never marks anything as sent. A Copy link fallback is always shown. An optional ActivityLog entry records "WhatsApp share opened".
-- The invitation shows a QR code (generated with qrcode) pointing to the guest upload URL.
+- There is no QR code in V1 (removed 12 Dec 2026). Guests reach the upload page through their household link, from the invitation page or the photo request email.
 
 ### 9.5 Reminders
 

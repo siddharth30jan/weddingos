@@ -24,6 +24,7 @@ const emailMessageSchema = new Schema(
     userId: { type: Schema.Types.ObjectId, ref: "User" },
     // Database design 7: what the email is about.
     taskId: { type: Schema.Types.ObjectId, ref: "Task" },
+    householdId: { type: Schema.Types.ObjectId, ref: "Household" },
     status: {
       type: String,
       enum: ["queued", "sent", "delivered", "delayed", "bounced", "complained", "failed"],
@@ -38,6 +39,7 @@ const emailMessageSchema = new Schema(
 );
 emailMessageSchema.index({ resendId: 1 }, { unique: true, sparse: true });
 emailMessageSchema.index({ sentAt: 1 });
+emailMessageSchema.index({ weddingId: 1, householdId: 1, type: 1, createdAt: -1 });
 
 export const EmailMessage: Model<InferSchemaType<typeof emailMessageSchema>> =
   models.EmailMessage ?? model("EmailMessage", emailMessageSchema);

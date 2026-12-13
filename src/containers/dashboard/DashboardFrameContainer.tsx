@@ -43,7 +43,7 @@ const SECTIONS: { key: NavIconName; label: string; href?: string }[] = [
   { key: "overview", label: "Overview", href: routes.dashboard },
   { key: "events", label: "Events", href: routes.events },
   { key: "tasks", label: "Tasks", href: routes.tasks },
-  { key: "guests", label: "Guests & invitations" },
+  { key: "guests", label: "Guests & invitations", href: routes.guests },
   { key: "budget", label: "Budget" },
   { key: "vendors", label: "Vendors" },
   { key: "gallery", label: "Gallery" },

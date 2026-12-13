@@ -29,9 +29,9 @@ The dashboard UI calls these same endpoints, so everything the app does can be t
 | --- | --- |
 | Base URL | `{baseUrl}/api/v1`, e.g. `http://localhost:3000/api/v1` or the Vercel production URL |
 | Implementation | Next.js route handlers (`app/api/v1/**/route.ts`), deployed on Vercel with the rest of the app. No separate server |
-| Format | JSON request and response bodies (`Content-Type: application/json`), except CSV export and QR image |
+| Format | JSON request and response bodies (`Content-Type: application/json`), except CSV export |
 | Auth (dashboard) | Session cookie `wos_session`, set by sign-in, HttpOnly. Postman keeps it automatically after the Sign in request |
-| Auth (public) | The token in the URL path (household, guest QR or photographer link). No cookie needed |
+| Auth (public) | The token in the URL path (household or photographer link). No cookie needed |
 | Permissions | Each endpoint lists the module and action it needs (ERD Section 5.2). `owner` means bride or groom only |
 | Success shape | Single item: `{ "data": { ... } }`. Lists: `{ "data": [ ... ], "nextCursor": "..." or null }`. Small bounded lists that come with counts return an object instead, e.g. `W/events` → `{ "data": { "events": [...], "summary": {...} } }` |
 | Dates and times | ISO strings in UTC, except event times: those are calendar values in the wedding's time zone (`date: "2027-02-13"`, `startTime: "19:00"`), since that is how people plan them, with ready-made labels in `display` |
@@ -147,18 +147,20 @@ A task in responses: `{ id, title, description, status, priority, deadline, even
 | Method | Path | Permission | Purpose |
 | --- | --- | --- | --- |
 | GET | `W/households` | guests.view | List. Filters: `rsvpStatus` (`not_responded`, `responded`, `declined`), `eventId`, `search` |
-| POST | `W/households` | guests.create | Create with primary guest. Body: `{ displayName, email, phone, invitedEventIds, primaryGuestName }`; a unique invitation token is issued |
+| GET | `W/households` | guests.view | One page of households with the RSVP totals and the wedding's events. Query: `rsvpStatus`, `eventId`, `search`, `page` (50 per page; this list uses page numbers, not cursors, because it comes with totals) |
+| POST | `W/households` | guests.create | Create with primary guest. Body: `{ displayName, primaryGuestName, invitedEventIds, email?, phone?, notes? }`; 201 `{ household, link }`. Up to 1,000 households per wedding |
 | GET | `H` | guests.view | Household with guests, attendance and email history summary |
-| PATCH | `H` | guests.edit | Edit name, contact, invited events, notes |
+| PATCH | `H` | guests.edit | Edit name, contact, invited events, notes. Body must include `version` (the household's `version` from the last read); 409 `edited_elsewhere` if it changed since |
 | DELETE | `H` | guests.delete | Delete household and its guests |
-| POST | `H/guests` | guests.edit | Add an accompanying guest. Body: `{ name, ageGroup, notes }` |
-| PATCH | `H/guests/{guestId}` | guests.edit | Edit a guest or their `attendance` (host-side change, allowed after the deadline) |
-| DELETE | `H/guests/{guestId}` | guests.edit | Remove a guest (not the primary) |
-| POST | `H/rsvp/reopen` | guests.edit | Let this household edit their RSVP again after the deadline |
-| POST | `H/invite-link/rotate` | guests.edit | Revoke the current link and issue a new one |
-| GET | `H/invite-link` | guests.view | The household's invitation URL (decrypted) for copying |
+| POST | `H/guests` | guests.edit | Add an accompanying guest. Body: `{ version, name, notes? }` |
+| PATCH | `H/guests/{guestId}` | guests.edit | Edit a guest's `name`, `notes` or `attendance: [{ eventId, status: attending \| not_attending }]` (host-side change, allowed after the deadline). Body includes `version` |
+| DELETE | `H/guests/{guestId}?version=…` | guests.edit | Remove a guest (not the primary). 200 with the household |
+| POST | `H/rsvp/reopen` | guests.edit | Let this household edit their RSVP again after the deadline (409 `rsvp_open` before it). Body: `{ version }`. Changing the deadline clears every reopen |
+| POST | `H/invite-link/rotate` | guests.edit | Replace the current link with a new one (the old one stops working at once). Body: `{ version }`; returns `{ household, link }` |
+| GET | `H/invite-link` | guests.view | The household's invitation URL (decrypted) for copying; `link: null` if the stored copy can't be read (make a new link) |
 | GET | `W/rsvp-summary` | guests.view | Totals: households, guests, attending per event, pending, declined |
-| GET | `W/guests/export` | guests.view | CSV download of households, guests and attendance |
+| GET | `W/guests/export` | guests.export (bride and groom only) | CSV download: one row per person, a column per event |
+| PATCH | `W` | settings.edit (bride and groom only) | Set or clear the RSVP deadline. Body: `{ rsvpDeadline: "2027-01-31" or null }`; the day is inclusive, in the wedding's time zone, and can't be in the past or after the wedding starts |
 
 ### 6.2 Sending invitations and reminders
 
@@ -238,11 +240,10 @@ The same three-step flow is used by all upload routes (dashboard, guest, photogr
 
 | Method | Path | Permission | Purpose |
 | --- | --- | --- | --- |
-| GET | `W/upload-links` | gallery.manage_links | Photographer links and the guest QR link, with upload counts |
-| POST | `W/upload-links` | gallery.manage_links | Create. Body: `{ kind: "photographer" or "guest_qr", label }`; creating a new `guest_qr` revokes the old one |
+| GET | `W/upload-links` | gallery.manage_links | Photographer links, with upload counts |
+| POST | `W/upload-links` | gallery.manage_links (bride and groom only) | Create a photographer link and email it. Body: `{ email, label? }` |
+| POST | `W/upload-links/{linkId}/resend` | gallery.manage_links | Email the same link again |
 | GET | `W/upload-links/{linkId}` | gallery.manage_links | Link URL (decrypted) for copying |
-| GET | `W/upload-links/{linkId}/qr.png` | gallery.manage_links | QR code image for the link |
-| DELETE | `W/upload-links/{linkId}` | gallery.manage_links | Revoke |
 
 ## 11. Activity
 
@@ -252,26 +253,19 @@ The same three-step flow is used by all upload routes (dashboard, guest, photogr
 
 ## 12. Public token endpoints
 
-No account or cookie. The token in the path is the only credential; revoked tokens return 410. Responses never include other households' data or admin actions.
+No account or cookie. The token in the path is the only credential. A household link that was replaced, or never existed, returns 404 `link_not_found` (the page shows "This invitation link doesn't work" with no wedding details). Responses never include other households' data or admin actions.
 
 ### 12.1 Household invitation link (`/public/invitations/{token}`)
 
 | Method | Path | Purpose |
 | --- | --- | --- |
 | GET | `/public/invitations/{token}` | Invitation: wedding details, theme, the household's invited events, its guests and current RSVP, deadline, whether editing is open |
-| PUT | `/public/invitations/{token}/rsvp` | Submit or replace the household RSVP. Body: `{ declined: false, guests: [{ id or null, name, ageGroup, attendance: [{ eventId, status }] }] }`; max 50 guests; 409 after the deadline unless reopened; sends a confirmation email |
+| PUT | `/public/invitations/{token}/rsvp` | Submit or replace the household RSVP. Body: `{ version, declined, note, guests: [{ id or null, name, notes, attending: [eventId] }] }`; every invited event not listed for a person counts as "not attending"; the main contact can't be removed; max 50 guests; 409 `edited_elsewhere` for a stale `version`, 409 `rsvp_closed` after the deadline unless reopened; sends a confirmation email after saving (no `Idempotency-Key`: the `version` makes a repeat submit a 409) |
 | GET | `/public/invitations/{token}/gallery` | Gallery for guests (ready media, thumbnails, paginated) |
 | GET | `/public/invitations/{token}/gallery/{mediaId}` | Full-size signed URL for one item |
 | POST | `/public/invitations/{token}/uploads` | Start a guest upload (compressed limits apply); then `/parts`, `/complete`, `/abort` as in Section 10.2 |
 
-### 12.2 Guest QR link (`/public/guest-uploads/{token}`)
-
-| Method | Path | Purpose |
-| --- | --- | --- |
-| GET | `/public/guest-uploads/{token}` | Wedding name and event list for the upload page |
-| POST | `/public/guest-uploads/{token}/uploads` | Start a guest upload; then `/parts`, `/complete`, `/abort`. Optional `uploaderName` |
-
-### 12.3 Photographer link (`/public/photographer/{token}`)
+### 12.2 Photographer link (`/public/photographer/{token}`)
 
 | Method | Path | Purpose |
 | --- | --- | --- |
@@ -283,5 +277,5 @@ No account or cookie. The token in the path is the only credential; revoked toke
 | Method | Path | Auth | Purpose |
 | --- | --- | --- | --- |
 | POST | `/webhooks/resend` | Resend webhook signature | Delivery events (delivered, bounced, complained, delayed); updates the email record |
-| GET | `/cron/cleanup` | `Authorization: Bearer {CRON_SECRET}` (sent by Vercel Cron) | Daily: remove stuck uploads and delete R2 files for deleted media |
+| GET | `/cron/cleanup` | `Authorization: Bearer {CRON_SECRET}` (sent by Vercel Cron) | Daily: remove stuck uploads, delete R2 files for deleted media, and send photo request emails for events that ended the previous day |
 | GET | `/health` | None | Returns `{ ok: true }` and database reachability, for uptime checks |
