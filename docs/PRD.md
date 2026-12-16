@@ -1,10 +1,10 @@
 # WeddingOS PRD v1.3
 
-Dec 4, 2026 · Siddharth Singh
+Dec 4, 2026 Â· Siddharth Singh
 
 WeddingOS V1 is a multi-user wedding planning platform; v1.3 removes accommodation, adds explicit sign-up, sign-in and password reset, and fixes the gallery's upload and viewing rules.
 
-**Version:** 1.3 · **Status:** Final V1 product specification, locked on 4 Dec 2026 · **Audience:** Engineering, Product Design and Development · **Companion document:** WeddingOS ERD v1.0 · Project context: a portfolio project deployed to production, built end to end as a customer-ready product so it can scale into a business later
+**Version:** 1.3 Â· **Status:** Final V1 product specification, locked on 4 Dec 2026 Â· **Audience:** Engineering, Product Design and Development Â· **Companion document:** WeddingOS ERD v1.0 Â· Project context: a portfolio project deployed to production, built end to end as a customer-ready product so it can scale into a business later
 
 ## Changes from v1.2
 
@@ -144,7 +144,7 @@ Added 6 Dec 2026. After signing up, a user with no wedding sees one screen, **Cr
 - **The couple:** bride's name and groom's name (both required), and "You are the bride / groom" so the system knows which owner the account is. The couple shares this one account in V1; the partner signs in with the same email and password.
 - **About the two of you:** optional, up to 300 characters, shown on invitations.
 - **The wedding:** start and end date (end defaults to the start; a single-day wedding keeps both the same), city (required) and venue (optional). The start date can't be in the past or more than 5 years ahead.
-- Time zone (India) and currency (₹) default and can be changed later in Settings. The workspace is named "<first names>'s wedding", renamable in Settings.
+- Time zone (India) and currency (â¹) default and can be changed later in Settings. The workspace is named "<first names>'s wedding", renamable in Settings.
 - **Create wedding** creates the workspace with the user as owner and shows a confirmation: congratulations, days to go, three suggested first steps (add events, invite your family and planner, start the guest list) and **Go to your dashboard**.
 - Signing in without any wedding also leads here; anyone who already belongs to a wedding goes straight to the dashboard.
 - In V1 an account creates at most one wedding (it can still join others by invitation).
@@ -176,7 +176,7 @@ A wedding holds up to 30 events, such as Mehendi, Haldi, Sangeet, Wedding Ceremo
 
 Name, description, date, start and end time, venue, address, event budget allocation, associated vendors, invited guests, tasks, and YouTube Live link.
 
-Times are entered and shown in the wedding's time zone (India Standard Time in V1), and every screen with times says so. An end time earlier than the start means the event ends after midnight ("9:30 PM – 1:00 AM"). A new or moved event can't be in the past or more than 5 years ahead; an event that has already happened can still be edited without moving it.
+Times are entered and shown in the wedding's time zone (India Standard Time in V1), and every screen with times says so. An end time earlier than the start means the event ends after midnight ("9:30 PM â 1:00 AM"). A new or moved event can't be in the past or more than 5 years ahead; an event that has already happened can still be edited without moving it.
 
 ### 5.2 Event workspace
 
@@ -231,7 +231,7 @@ Authorized members can add and edit households and guests, view household member
 
 ## 8. Digital wedding invitations
 
-### 8.1 Themes — deferred to V2
+### 8.1 Themes â deferred to V2
 
 Decided 15 Dec 2026: V1 uses the single WeddingOS invitation design already built (olive card, serif names). Choosing between themes moves to V2, where V2 offers three visually distinct themes.
 
@@ -243,7 +243,7 @@ In V1 the invitation uses the one built-in design and the wedding's details; it 
 
 Adding a household sends its invitation to the primary recipient's email straight away; there is no separate send step. The email shows the couple, the dates, only the events that household is invited to, the RSVP deadline and the household's private link. Each send records its status (sent or failed, then delivered or bounced once delivery tracking is added), shown as the household's "Invitation" column. A failed send is visible and can be retried with **Send invitation again**, which is also how to re-send after the email address changes. Making a new link emails the new link straight away. Invitation emails count towards the 100-a-day email allowance.
 
-### 8.4 WhatsApp sharing (user-initiated) — deferred to V2
+### 8.4 WhatsApp sharing (user-initiated) â deferred to V2
 
 Decided 13 Dec 2026: V1 sends invitations by email only. The flow below is kept for V2.
 
@@ -311,6 +311,10 @@ Each expense records an agreed quote (required: the amount settled with the vend
 ### 10.4 Budget dashboard
 
 Shows total budget, total allocated, total expenditure, amount paid, outstanding payments and remaining amount, without suggesting any change to spending. Amounts are in a single currency per wedding, chosen at setup (default INR).
+
+### 10.5 Change history — deferred to V2
+
+Decided 16 Dec 2026: every budget change is already saved in the activity log (who changed what, and when), but V1 shows no history list on the Budget page. A history list on each expense, like the one on tasks, is deferred to V2.
 
 ## 11. Vendor discovery and management
 
