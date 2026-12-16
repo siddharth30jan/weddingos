@@ -271,13 +271,12 @@ Indexes: `{ weddingId: 1, categoryLower: 1 }` · `{ weddingId: 1, eventId: 1 }`.
 | eventId | ObjectId → events | Optional |
 | vendorId | ObjectId → vendors | Optional |
 | estimatedPaise | Integer | Optional |
-| quotedPaise | Integer | Optional, the vendor quotation |
-| committedPaise | Integer | Optional, the confirmed commitment |
+| committedPaise | Integer | Required, the agreed quote (the vendor's quotation and the confirmed commitment are one amount since 15 Dec 2026) |
 | actualPaise | Integer | Optional, the final cost |
 | payments | [{ _id, amountPaise, paidAt, method, note }] | Embedded, max 50 |
 | paidPaise | Integer | Sum of `payments`, kept in sync on every change |
 
-Outstanding is computed, never stored: (actual, else committed, else quoted) minus paid, floored at zero.
+Outstanding is computed, never stored: (actual, else committed) minus paid, floored at zero.
 
 Indexes: `{ weddingId: 1, categoryLower: 1 }` · `{ weddingId: 1, eventId: 1 }` · `{ weddingId: 1, vendorId: 1 }`.
 

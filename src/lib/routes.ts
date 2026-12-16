@@ -12,6 +12,7 @@ export const routes = {
   timeline: "/dashboard/events?view=timeline",
   tasks: "/dashboard/tasks",
   guests: "/dashboard/guests",
+  budget: "/dashboard/budget",
 } as const;
 
 /** The Tasks page with a task open, or a new task for an event. */

@@ -231,13 +231,13 @@ Authorized members can add and edit households and guests, view household member
 
 ## 8. Digital wedding invitations
 
-### 8.1 Themes
+### 8.1 Themes — deferred to V2
 
-V1 offers exactly three visually distinct invitation themes. Visual direction is defined separately.
+Decided 15 Dec 2026: V1 uses the single WeddingOS invitation design already built (olive card, serif names). Choosing between themes moves to V2, where V2 offers three visually distinct themes.
 
 ### 8.2 Creating an invitation
 
-The couple selects a theme, enters and customizes wedding details, previews the invitation and publishes it. Every invitation shows the household's name, the events that household is invited to, an RSVP button and a gallery link. There is no QR code in V1.
+In V1 the invitation uses the one built-in design and the wedding's details; it is sent when the household is added (Section 8.3). Choosing a theme, customizing and previewing come with themes in V2. Every invitation shows the household's name, the events that household is invited to, an RSVP button and a gallery link. There is no QR code in V1.
 
 ### 8.3 Email distribution
 
@@ -306,7 +306,7 @@ Money can be allocated across categories (for example Venue, Catering, Decoratio
 
 ### 10.3 Expense tracking
 
-Each expense records estimated cost, vendor quotation, confirmed commitment, actual cost, amount paid and outstanding amount, and can link to a vendor and an event.
+Each expense records an agreed quote (required: the amount settled with the vendor, which also covers the vendor's quotation), an optional estimate, an optional final cost, the payments made and the outstanding amount, and can link to a vendor and an event. Decided 15 Dec 2026: the separate vendor quotation and confirmed commitment are merged into the agreed quote.
 
 ### 10.4 Budget dashboard
 
@@ -434,7 +434,7 @@ These are the product's main entities. The database design (collections, embeddi
 | Household | Household invitation, primary recipient and invitation token |
 | Guest | Primary and accompanying guest records |
 | RSVP | Event-wise attendance per guest |
-| InvitationTheme | The three available themes |
+| InvitationTheme | The three available themes (V2) |
 | EmailMessage | Every email sent, with type and delivery status (invitations, reminders, stream links, member invites, resets, task notices) |
 | Budget | Total budget and currency |
 | BudgetAllocation | Allocation by category and event |

@@ -9,6 +9,8 @@ import { ActivityLog } from "../models/ActivityLog";
 import { WeddingEvent, type EventDoc } from "../models/Event";
 import { Task } from "../models/Task";
 import { uninviteEvent } from "../guests/cascade";
+import { BudgetAllocation } from "../models/BudgetAllocation";
+import { Expense } from "../models/Expense";
 import { Wedding } from "../models/Wedding";
 import { todayIn } from "../weddings/dates";
 import type { CreateEventInput, UpdateEventInput } from "./schemas";
@@ -266,6 +268,9 @@ export async function deleteEvent(wedding: WeddingRef, user: PublicUser, eventId
     // those, and "event cancelled" emails go out after the commit (Database design 12.2 #4).
     await Task.updateMany({ weddingId: wedding._id, eventId: doc._id }, { $unset: { eventId: 1 } }, { session });
     await uninviteEvent(session, wedding._id, doc._id);
+    // Budget lines for it stay, as "across all events", so no money disappears from the totals.
+    await BudgetAllocation.updateMany({ weddingId: wedding._id, eventId: doc._id }, { $unset: { eventId: 1 } }, { session });
+    await Expense.updateMany({ weddingId: wedding._id, eventId: doc._id }, { $unset: { eventId: 1 } }, { session });
     await log(session, wedding._id, user, "deleted", doc, `${user.name} deleted ${doc.name}`);
     return true;
   });

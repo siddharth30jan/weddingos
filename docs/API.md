@@ -184,14 +184,12 @@ A task in responses: `{ id, title, description, status, priority, deadline, even
 
 | Method | Path | Permission | Purpose |
 | --- | --- | --- | --- |
-| GET | `W/budget` | budget.view | Summary: total, allocated, spent, paid, outstanding, remaining; plus totals by category and by event |
+| GET | `W/budget` | budget.view | The whole page in one call: summary (total, allocated, committed, paid, still to pay, left to commit, totals by category and by event), allocations, expenses (newest first) and events. The page filters the expense list itself; a filtered `GET W/expenses` and a separate allocations list are not in V1 |
 | PATCH | `W/budget` | budget.edit | Set `{ totalPaise }` (or `null` to clear) |
-| GET | `W/budget/allocations` | budget.view | List allocations |
 | POST | `W/budget/allocations` | budget.edit | Body: `{ category, eventId, amountPaise, notes }` |
 | PATCH | `W/budget/allocations/{allocationId}` | budget.edit | Update |
 | DELETE | `W/budget/allocations/{allocationId}` | budget.edit | Delete |
-| GET | `W/expenses` | budget.view | List. Filters: `category`, `eventId`, `vendorId` |
-| POST | `W/expenses` | budget.edit | Body: `{ title, category, eventId, vendorId, estimatedPaise, quotedPaise, committedPaise, actualPaise }` |
+| POST | `W/expenses` | budget.edit | Body: `{ title, category, committedPaise, eventId?, estimatedPaise?, actualPaise?, notes? }` (`vendorId?` is added with Vendors); `committedPaise` (the agreed quote) is required |
 | GET | `W/expenses/{expenseId}` | budget.view | One expense with payments and computed outstanding |
 | PATCH | `W/expenses/{expenseId}` | budget.edit | Update |
 | DELETE | `W/expenses/{expenseId}` | budget.edit | Delete |

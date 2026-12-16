@@ -38,4 +38,9 @@ await ensure("households", { weddingId: 1, "rsvp.status": 1, nameLower: 1 }, {})
 await ensure("guests", { householdId: 1 }, {});
 await ensure("guests", { weddingId: 1, householdId: 1 }, {});
 await ensure("guests", { weddingId: 1, "attendance.eventId": 1, "attendance.status": 1 }, {});
+await ensure("budgetallocations", { weddingId: 1, categoryLower: 1 }, {});
+await ensure("budgetallocations", { weddingId: 1, eventId: 1 }, {});
+await ensure("expenses", { weddingId: 1, categoryLower: 1 }, {});
+await ensure("expenses", { weddingId: 1, eventId: 1 }, {});
+await ensure("expenses", { weddingId: 1, createdAt: -1 }, {});
 await mongoose.disconnect();
